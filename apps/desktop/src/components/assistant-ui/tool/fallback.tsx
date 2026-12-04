@@ -616,6 +616,7 @@ function ToolEntry({ part }: ToolEntryProps) {
       data-conversation-scaffold=""
       data-file-edit={isFileEdit && open ? '' : undefined}
       data-slot="tool-block"
+      data-tool-error={!isPending && (isError || view.status === 'error') ? '' : undefined}
       data-tool-open={open ? '' : undefined}
       data-tool-row=""
       ref={enterRef}

@@ -18,6 +18,7 @@ import { HERMES_PATHS_MIME } from '@/app/chat/hooks/use-composer-actions'
 import { RichCodeBlock } from '@/components/assistant-ui/embeds'
 import { CodeEditor } from '@/components/chat/code-editor'
 import { FileDiffPanel } from '@/components/chat/diff-lines'
+import { ExpandableDiff } from '@/components/chat/expandable-diff'
 import { chunkTextLines, useFixedRowWindow } from '@/components/chat/fixed-row-window'
 import { LazyShiki as ShikiHighlighter } from '@/components/chat/shiki-highlighter'
 import { PageLoader } from '@/components/page-loader'
@@ -765,6 +766,12 @@ export function LocalFilePreview({
   // User-picked view; null = auto (diff when changed, else rendered markdown,
   // else source). Reset when the previewed file changes.
   const [userMode, setUserMode] = useState<null | PreviewViewMode>(null)
+
+  // A card opening the same file again with a different intent (Source vs its
+  // turn diff) must land on that tab, not the one left over from last time.
+  useEffect(() => {
+    setUserMode(null)
+  }, [target.initialMode, target.turnDiff])
   // Spot-editor state. The editor owns its buffer (keyed by `editorKey`); the
   // live draft + the snapshot the user started from live in refs so typing
   // never re-renders this (large) component — `dirty` is the only render-worthy
@@ -1210,8 +1217,16 @@ export function LocalFilePreview({
   }
 
   if (isText && state.text !== undefined) {
+    // A turn diff owns this preview: whole-file line map with folded unchanged
+    // ranges, so there is no Source/Edit switch to confuse it with the working
+    // tree. Files opened from the Files tree keep the normal three modes.
+    if (target.turnDiff) {
+      return <ExpandableDiff diff={target.turnDiff} fullText={state.text} />
+    }
+
     const isMarkdown = (state.language || target.language) === 'markdown'
-    const hasDiff = Boolean(state.diff && state.diff.trim())
+    const activeDiff = target.turnDiff ?? state.diff
+    const hasDiff = Boolean(activeDiff && activeDiff.trim())
     // Order the toggle reads left→right; default lands on the most useful view.
     const modes: PreviewViewMode[] = []
 
@@ -1226,9 +1241,14 @@ export function LocalFilePreview({
     }
 
     const autoMode: PreviewViewMode = hasDiff ? 'diff' : isMarkdown ? 'rendered' : 'source'
+
     // The pane hands an HTML file over only once Source was picked; that pick
-    // outranks the diff-first default.
-    const mode = userMode && modes.includes(userMode) ? userMode : onSelectRendered ? 'source' : autoMode
+    // outranks the diff-first default. A caller that opened this file to show
+    // its turn diff (the changed-files card) picks the initial tab explicitly.
+    const requestedMode =
+      target.initialMode && modes.includes(target.initialMode) ? target.initialMode : undefined
+
+    const mode = userMode && modes.includes(userMode) ? userMode : (requestedMode ?? (onSelectRendered ? 'source' : autoMode))
 
     const selectMode = (next: PreviewViewMode) => {
       if (next === 'rendered' && onSelectRendered) {
@@ -1279,8 +1299,8 @@ export function LocalFilePreview({
           ) : mode === 'diff' ? (
             <FileDiffPanel
               className="mx-0 mb-0 h-full max-h-none"
-              diff={state.diff ?? ''}
-              fullText={state.text}
+              diff={activeDiff ?? ''}
+              fullText={target.turnDiff ? undefined : state.text}
               path={filePath}
               showLineNumbers
             />

@@ -55,17 +55,20 @@ export interface PreviewTarget {
    * persisted (it would bloat localStorage). */
   dataUrl?: string
   /** `artifact` targets have nothing behind them on disk or on the network —
-   * `url` is an id into the artifact registry, which owns the content. They
-   * are what lets the rail preview generated HTML the workspace never saw. */
+   *  `url` is an id into the artifact registry, which owns the content. They
+   *  are what lets the rail preview generated HTML the workspace never saw. */
   kind: 'artifact' | 'file' | 'url'
+  /** Initial Source/Diff tab for a text file. A card that opens a file to show
+   *  its turn diff picks 'diff'; a plain file click picks 'source'. */
+  initialMode?: 'diff' | 'rendered' | 'source'
   label: string
   large?: boolean
   language?: string
   mimeType?: string
   path?: string
   /** `directory`/`missing` are typed non-previewable results from main-process
-   * normalization (#101683): they never reach `openPreview` — callers branch on
-   * them for the native folder action / not-found reporting instead. */
+   *  normalization (#101683): they never reach `openPreview` — callers branch on
+   *  them for the native folder action / not-found reporting instead. */
   previewKind?: 'binary' | 'directory' | 'html' | 'image' | 'missing' | 'pdf' | 'text'
   renderMode?: PreviewRenderMode
   /** Tombstone set when a read/watch confirmed the file is gone. The tab stays
@@ -75,6 +78,9 @@ export interface PreviewTarget {
   source: string
   /** Runtime-only target that cannot be restored from persisted state. */
   transient?: boolean
+  /** The turn's own diff for this file. Overrides the working-tree diff in the
+   *  preview's Diff tab, so the card's +/- and the panel agree after a commit. */
+  turnDiff?: string
   url: string
 }
 
@@ -239,7 +245,9 @@ function persistTabs() {
     TABS_STORAGE_KEY,
     Object.keys(buckets).length === 0
       ? null
-      : JSON.stringify(buckets, (key, value) => (key === 'dataUrl' ? undefined : value))
+      : JSON.stringify(buckets, (key, value) =>
+          key === 'dataUrl' || key === 'turnDiff' ? undefined : value
+        )
   )
 }
 

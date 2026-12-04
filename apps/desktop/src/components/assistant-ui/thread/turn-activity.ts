@@ -1,5 +1,6 @@
+import { toolCallFailed } from '@/components/assistant-ui/tool/fallback-model/format'
 import { QUESTION_CARD_TOOLS } from '@/lib/chat-messages'
-import { isSilentTool } from '@/lib/tool-render-class'
+import { isCardTool, isSilentTool } from '@/lib/tool-render-class'
 
 /**
  * Seconds of silence before an unnamed wait earns a row of its own.
@@ -78,4 +79,70 @@ export function toolNarratesWait(content: readonly ActivityPart[]): boolean {
   return content.some(
     part => part.type === 'tool-call' && !settled(part) && !isSilentTool(part.toolName ?? '') && !isQuestionCard(part)
   )
+}
+
+interface ScaffoldPart {
+  isError?: boolean
+  result?: unknown
+  toolName?: string
+  type?: string
+}
+
+/**
+ * Whether a transcript part is scaffolding the turn summary owns: visible
+ * thinking and ordinary tool activity. Cards that carry their own surface
+ * (a clarify question, a delegation list, an image) are content and stay put;
+ * so are silent tools (todos, reactions), which the transcript hoists
+ * elsewhere.
+ */
+export function isScaffoldActivity(part: unknown, reasoningVisible = true): boolean {
+  const candidate = (part ?? {}) as ScaffoldPart
+
+  if (candidate.type === 'reasoning') {
+    return reasoningVisible
+  }
+
+  if (candidate.type !== 'tool-call' || typeof candidate.toolName !== 'string') {
+    return false
+  }
+
+  return !isCardTool(candidate.toolName) && !isSilentTool(candidate.toolName)
+}
+
+/** A failed call must survive the fold: hiding the error behind a summary line
+ *  is how a turn looks finished when it actually needs the user. */
+export function isFailedActivity(part: unknown): boolean {
+  const candidate = (part ?? {}) as ScaffoldPart
+
+  return candidate.type === 'tool-call' && toolCallFailed(candidate)
+}
+
+/** Coarse wall-clock for the turn summary — "2m", not a clock face like
+ *  "2:05". Seconds stay exact for the first minute. */
+export function formatWorkedDuration(seconds: number): string {
+  const whole = Math.max(0, Math.floor(seconds))
+
+  if (whole < 60) {
+    return `${whole}s`
+  }
+
+  if (whole < 3600) {
+    return `${Math.floor(whole / 60)}m`
+  }
+
+  const hours = Math.floor(whole / 3600)
+  const minutes = Math.floor((whole % 3600) / 60)
+
+  return minutes > 0 ? `${hours}h ${minutes}m` : `${hours}h`
+}
+
+/** Transcript timestamps are Unix SECONDS (`occurredAt = Date.now() / 1000`),
+ *  but the elapsed-timer hook works in milliseconds. Anything below the
+ *  millisecond epoch is seconds; already-millisecond values pass through. */
+export function timestampMilliseconds(value: unknown): number | undefined {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
+    return undefined
+  }
+
+  return value < 1_000_000_000_000 ? value * 1000 : value
 }

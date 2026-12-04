@@ -37,6 +37,7 @@ import { ResponseMessageIds } from '@/components/assistant-ui/thread/response-gr
 import { ResponseLoadingIndicator, TurnActivityIndicator } from '@/components/assistant-ui/thread/status'
 import { threadMessageIndex } from '@/components/assistant-ui/thread/thread-message-index'
 import { MessageTimelineTimestamp } from '@/components/assistant-ui/thread/timeline-timestamp'
+import { TurnActivityDisclosure } from '@/components/assistant-ui/thread/turn-activity-disclosure'
 import { useMessageReactions, useTapbackDoubleClick } from '@/components/assistant-ui/thread/use-message-reactions'
 import { AGENT_MESSAGE_RE } from '@/components/assistant-ui/thread/user-message'
 import { isApprovalActivity, isCurrentTurnMessage } from '@/components/assistant-ui/tool/approval-activity'
@@ -326,7 +327,8 @@ const AssistantMessageBody: FC<AssistantMessageProps & { collapsedNotice?: null 
             className="wrap-anywhere min-w-0 max-w-full overflow-hidden text-pretty text-[length:var(--conversation-text-font-size)] leading-(--dt-line-height) text-foreground"
             data-slot="aui_assistant-message-content"
           >
-            {/* Todos render in the composer status stack now, not inline. */}
+            {/* One fold for this turn's thinking + tool activity. */}
+            <TurnActivityDisclosure durationS={turnDurationS} />
             {MESSAGE_PARTS}
             <StoppedNotice />
             <AssistantStatusSlot />
@@ -354,8 +356,10 @@ const AssistantMessageBody: FC<AssistantMessageProps & { collapsedNotice?: null 
               />
             )}
           {/* Last thing in the turn — under the action bar, the way Cursor ends a
-          turn on its summary rather than burying it above the controls. */}
-          <SettledChangedFiles />
+          turn on its summary rather than burying it above the controls. One card
+          per settled response, including earlier turns: sending a new message
+          must not erase the record of what the previous one changed. */}
+          <SettledChangedFiles enabled={responseTail && !isInterim} />
           <StreamingMarker />
         </>
       )}
@@ -507,31 +511,27 @@ const AssistantPreviewEmbeds: FC = () => {
 }
 
 /**
- * PERF leaf: owns the `settledParts` selector so the tail's settle stops
+ * PERF leaf: owns the `settledParts` selector so a turn's settle stops
  * re-rendering the message root. This is the one status-derived selector that
  * returns an OBJECT (`s.message.parts`) rather than a primitive, so it cannot
  * bail out on identity churn — keeping it at the root meant every settle
  * re-rendered the root and everything under it.
  *
- * Cursor's changed-files card only appears once the turn settles: while the
- * agent is still editing, the tool rows narrate each patch and a card that
- * grew a row per write would thrash the transcript. `EMPTY_PARTS` while
- * running keeps this selector referentially stable across the 30 Hz delta
- * stream.
- *
- * It also only rides the LAST turn. The card is a "here's what just landed"
- * summary, not a per-turn artifact: leaving one behind on every reply would
- * stack a wall of stale cards down the transcript. Sending the next message
- * retires it — the working tree it describes is already history by then.
+ * The card only appears once the turn settles and only on the final reply of
+ * its response group: while the agent is still editing, the tool rows narrate
+ * each patch, and an interim bubble would duplicate the same summary. Earlier
+ * turns keep theirs — the card is a record of what that turn changed, not a
+ * slot the next message erases. `EMPTY_PARTS` while running keeps this
+ * selector referentially stable across the 30 Hz delta stream.
  */
-const SettledChangedFiles: FC = () => {
-  const settledParts = useAuiState(s => {
-    const isLastMessage = s.thread.messages[s.thread.messages.length - 1]?.id === s.message.id
+const SettledChangedFiles: FC<{ enabled: boolean }> = ({ enabled }) => {
+  const settledParts = useAuiState(s =>
+    s.message.status?.type === 'running' || !enabled ? EMPTY_PARTS : s.message.parts
+  )
 
-    return s.message.status?.type === 'running' || !isLastMessage ? EMPTY_PARTS : s.message.parts
-  })
+  const messageId = useAuiState(s => s.message.id)
 
-  return <ChangedFilesCard parts={settledParts} />
+  return <ChangedFilesCard messageId={messageId} parts={settledParts} />
 }
 
 /**

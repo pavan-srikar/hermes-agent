@@ -3773,6 +3773,8 @@ export interface Translations extends NoticeTranslations {
     source: string
     renderedPreview: string
     diff: string
+    expandUnchanged: (count: number) => string
+    expandAction: string
     unknownSize: string
     binaryTitle: string
     binaryBody: (label: string) => string
@@ -3971,6 +3973,9 @@ export interface Translations extends NoticeTranslations {
       thoughtBriefly: string
       thoughtFor: (duration: string) => string
       turnDuration: (duration: string) => string
+      worked: string
+      workedFor: (duration: string) => string
+      workingFor: (duration: string) => string
       today: (time: string) => string
       yesterday: (time: string) => string
       copy: string

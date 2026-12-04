@@ -2206,6 +2206,22 @@ body.guest-pointer-lock :is(webview, iframe) {
   max-width: 100%;
 }
 
+/* A turn's one-line activity disclosure owns its thinking and tool rows.
+   Collapsing it hides only those scaffold parts — prose, clarify questions,
+   delegation lists, connector cards, errors and approvals stay put. Failures
+   and pending approvals force the disclosure open in JS (turn-activity.tsx),
+   so this rule never buries something the user has to act on. */
+[data-slot='aui_assistant-message-content']:has(
+    > [data-slot='aui_turn-activity'][data-turn-activity-collapsed]
+  )
+  [data-slot='aui_thinking-disclosure'],
+[data-slot='aui_assistant-message-content']:has(
+    > [data-slot='aui_turn-activity'][data-turn-activity-collapsed]
+  )
+  [data-slot='tool-block']:not([data-delegate-card]) {
+  display: none;
+}
+
 /* A delegation is a list of short rows — goal, model, timer — not prose, so it
    reads better narrow than stretched across the full reading column. Scoped
    here rather than as a utility on the element: the rule above sets width on
