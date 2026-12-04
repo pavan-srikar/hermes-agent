@@ -215,7 +215,8 @@ function parseDiff(diff: string): DiffLine[] {
 // mark those rows as added and insert deleted rows between them. That keeps the
 // preview's SOURCE and DIFF views on the same line map even when git returns
 // compact hunks or removed-only rows.
-function parseFullFileDiff(diff: string, fullText: string): DiffLine[] {
+/** Exported for the expandable turn-diff body (expandable-diff.tsx). */
+export function parseFullFileDiff(diff: string, fullText: string): DiffLine[] {
   const hunks = parseHunks(diff)
   const fullLines = fullText.split('\n')
 

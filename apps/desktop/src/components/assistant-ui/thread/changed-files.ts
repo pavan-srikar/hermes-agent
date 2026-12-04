@@ -13,11 +13,30 @@ import { type ToolResultMetadata, toolResultRecord } from '@/lib/tool-result-met
 
 export interface ChangedFile {
   added: number
+  /** Inline diff from the tool result(s), so the row can show what changed even
+   *  after the working tree moves on (commit, revert, a later turn). */
+  diff?: string
   /** Basename, for the row label. */
   name: string
   /** Path exactly as the tool reported it (absolute or repo-relative). */
   path: string
   removed: number
+}
+
+/** `+added / −removed` across every row, for the collapsed card header. */
+export function changedFileTotals(files: readonly ChangedFile[]): { added: number; removed: number } {
+  return files.reduce(
+    (total, file) => ({ added: total.added + file.added, removed: total.removed + file.removed }),
+    { added: 0, removed: 0 }
+  )
+}
+
+/** The folder part of a changed file's path, for the muted second column. */
+export function changedFileDir(path: string): string {
+  const normalized = path.trim().replace(/\\/g, '/').replace(/\/+$/, '')
+  const slash = normalized.lastIndexOf('/')
+
+  return slash > 0 ? normalized.slice(0, slash) : ''
 }
 
 interface ChangedFilePart {
@@ -62,8 +81,9 @@ export function deriveChangedFiles(parts: readonly unknown[]): ChangedFile[] {
     if (existing) {
       existing.added += stats.added
       existing.removed += stats.removed
+      existing.diff = existing.diff ? `${existing.diff}\n${diff}` : diff
     } else {
-      byPath.set(path, { added: stats.added, name: fileEditBasename(path), path, removed: stats.removed })
+      byPath.set(path, { added: stats.added, diff, name: fileEditBasename(path), path, removed: stats.removed })
     }
   }
 

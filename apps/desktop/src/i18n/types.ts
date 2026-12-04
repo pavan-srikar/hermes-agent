@@ -4020,6 +4020,8 @@ export interface Translations extends NoticeTranslations, BillingTranslations {
     source: string
     renderedPreview: string
     diff: string
+    expandUnchanged: (count: number) => string
+    expandAction: string
     unknownSize: string
     binaryTitle: string
     binaryBody: (label: string) => string
@@ -4237,6 +4239,7 @@ export interface Translations extends NoticeTranslations, BillingTranslations {
       workedFor: (duration: string) => string
       turnDuration: (duration: string) => string
       reviewGroup: (count: number) => string
+      workingFor: (duration: string) => string
       today: (time: string) => string
       yesterday: (time: string) => string
       copy: string
