@@ -1934,15 +1934,15 @@ body.guest-pointer-lock :is(webview, iframe) {
    near-identical bubble fill made every prompt a darker patch on a dark page.
    `--dt-user-bubble` is scoped here so the hover action chip follows the fill
    too; `--user-bubble-ink` carries the text so refs and buttons can opt in. */
-:root.dark [data-slot='aui_user-message-root'] {
-  --dt-user-bubble: #c0caf5;
-  --dt-user-bubble-border: #7aa2f7;
-  --user-bubble-ink: #1a1b26;
-  --user-bubble-muted: #3b4261;
-  --user-bubble-ref: #34548a;
+:root.dark :is([data-slot='aui_user-message-root'], [data-slot='aui_edit-composer-root']) {
+  --dt-user-bubble: #8d9eb8;
+  --dt-user-bubble-border: #5f769a;
+  --user-bubble-ink: #12141c;
+  --user-bubble-muted: #2c3448;
+  --user-bubble-ref: #243b6b;
 }
 
-:root:not(.dark) [data-slot='aui_user-message-root'] {
+:root:not(.dark) :is([data-slot='aui_user-message-root'], [data-slot='aui_edit-composer-root']) {
   --dt-user-bubble: #24283b;
   --dt-user-bubble-border: #3d59a1;
   --user-bubble-ink: #c0caf5;
@@ -1950,14 +1950,42 @@ body.guest-pointer-lock :is(webview, iframe) {
   --user-bubble-ref: #7aa2f7;
 }
 
-:root.dark [data-slot='aui_user-message-root'] .composer-human-message,
-:root:not(.dark) [data-slot='aui_user-message-root'] .composer-human-message {
+:root.dark :is([data-slot='aui_user-message-root'], [data-slot='aui_edit-composer-root']) .composer-human-message,
+:root:not(.dark)
+  :is([data-slot='aui_user-message-root'], [data-slot='aui_edit-composer-root'])
+  .composer-human-message {
   color: var(--user-bubble-ink) !important;
   border-color: color-mix(in srgb, var(--dt-user-bubble-border) 55%, transparent) !important;
 }
 
-:root.dark [data-slot='aui_user-message-root'] .composer-human-message :is(.ref, [data-ref]),
-:root:not(.dark) [data-slot='aui_user-message-root'] .composer-human-message :is(.ref, [data-ref]) {
+/* The edit composer swaps the bubble for a contenteditable whose input is
+   normally foreground-coloured. Without this it is white-on-light the moment
+   the message is clicked. */
+:root.dark :is([data-slot='aui_user-message-root'], [data-slot='aui_edit-composer-root']) [data-slot='composer-rich-input'],
+:root:not(.dark)
+  :is([data-slot='aui_user-message-root'], [data-slot='aui_edit-composer-root'])
+  [data-slot='composer-rich-input'] {
+  color: var(--user-bubble-ink) !important;
+  caret-color: var(--user-bubble-ink);
+}
+
+:root.dark
+  :is([data-slot='aui_user-message-root'], [data-slot='aui_edit-composer-root'])
+  [data-slot='composer-rich-input']:is(:empty, [data-empty])::before,
+:root:not(.dark)
+  :is([data-slot='aui_user-message-root'], [data-slot='aui_edit-composer-root'])
+  [data-slot='composer-rich-input']:is(:empty, [data-empty])::before {
+  color: color-mix(in srgb, var(--user-bubble-ink) 50%, transparent) !important;
+}
+
+:root.dark
+  :is([data-slot='aui_user-message-root'], [data-slot='aui_edit-composer-root'])
+  .composer-human-message
+  :is(.ref, [data-ref]),
+:root:not(.dark)
+  :is([data-slot='aui_user-message-root'], [data-slot='aui_edit-composer-root'])
+  .composer-human-message
+  :is(.ref, [data-ref]) {
   --ref-color: var(--user-bubble-ref);
 }
 
@@ -1969,6 +1997,11 @@ body.guest-pointer-lock :is(webview, iframe) {
 
 [data-user-bubble-overlay] button:hover {
   color: var(--user-bubble-ink) !important;
+}
+
+:root.dark [data-slot='aui_edit-composer-root'] .composer-human-message button.absolute,
+:root:not(.dark) [data-slot='aui_edit-composer-root'] .composer-human-message button.absolute {
+  color: var(--user-bubble-muted) !important;
 }
 
 /* useStickyPromptClip writes this value on each frame during a scroll. It is
