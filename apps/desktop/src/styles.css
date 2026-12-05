@@ -1927,6 +1927,50 @@ body.guest-pointer-lock :is(webview, iframe) {
   top: var(--sticky-human-offset);
 }
 
+/* Inverted user-bubble surface. The transcript's own lines should separate at
+   a glance while scrolling old chats, so the user's card flips against the
+   page: Tokyo Night's periwinkle ink (#c0caf5) with its night background
+   (#1a1b26) on dark themes, and the reverse on light themes. The theme's
+   near-identical bubble fill made every prompt a darker patch on a dark page.
+   `--dt-user-bubble` is scoped here so the hover action chip follows the fill
+   too; `--user-bubble-ink` carries the text so refs and buttons can opt in. */
+:root.dark [data-slot='aui_user-message-root'] {
+  --dt-user-bubble: #c0caf5;
+  --dt-user-bubble-border: #7aa2f7;
+  --user-bubble-ink: #1a1b26;
+  --user-bubble-muted: #3b4261;
+  --user-bubble-ref: #34548a;
+}
+
+:root:not(.dark) [data-slot='aui_user-message-root'] {
+  --dt-user-bubble: #24283b;
+  --dt-user-bubble-border: #3d59a1;
+  --user-bubble-ink: #c0caf5;
+  --user-bubble-muted: #a9b1d6;
+  --user-bubble-ref: #7aa2f7;
+}
+
+:root.dark [data-slot='aui_user-message-root'] .composer-human-message,
+:root:not(.dark) [data-slot='aui_user-message-root'] .composer-human-message {
+  color: var(--user-bubble-ink) !important;
+  border-color: color-mix(in srgb, var(--dt-user-bubble-border) 55%, transparent) !important;
+}
+
+:root.dark [data-slot='aui_user-message-root'] .composer-human-message :is(.ref, [data-ref]),
+:root:not(.dark) [data-slot='aui_user-message-root'] .composer-human-message :is(.ref, [data-ref]) {
+  --ref-color: var(--user-bubble-ref);
+}
+
+/* The hover edit/stop chip is a sibling of the bubble but sits on top of it. */
+[data-user-bubble-overlay],
+[data-user-bubble-overlay] * {
+  color: var(--user-bubble-muted) !important;
+}
+
+[data-user-bubble-overlay] button:hover {
+  color: var(--user-bubble-ink) !important;
+}
+
 /* useStickyPromptClip writes this value on each frame during a scroll. It is
    not inherited. A write recalculates the style of only this element. */
 @property --sticky-prompt-clip {
