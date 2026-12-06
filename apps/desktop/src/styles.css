@@ -1935,11 +1935,11 @@ body.guest-pointer-lock :is(webview, iframe) {
    `--dt-user-bubble` is scoped here so the hover action chip follows the fill
    too; `--user-bubble-ink` carries the text so refs and buttons can opt in. */
 :root.dark :is([data-slot='aui_user-message-root'], [data-slot='aui_edit-composer-root']) {
-  --dt-user-bubble: #8d9eb8;
-  --dt-user-bubble-border: #5f769a;
-  --user-bubble-ink: #12141c;
-  --user-bubble-muted: #2c3448;
-  --user-bubble-ref: #243b6b;
+  --dt-user-bubble: #414868;
+  --dt-user-bubble-border: #545c7e;
+  --user-bubble-ink: #c0caf5;
+  --user-bubble-muted: #a9b1d6;
+  --user-bubble-ref: #7dcfff;
 }
 
 :root:not(.dark) :is([data-slot='aui_user-message-root'], [data-slot='aui_edit-composer-root']) {

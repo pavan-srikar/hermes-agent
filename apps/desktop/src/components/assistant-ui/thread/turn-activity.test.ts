@@ -5,7 +5,15 @@
 // hoisted tool that renders nothing was in flight.
 import { describe, expect, it } from 'vitest'
 
-import { activitySignature, formatWorkedDuration, isFailedActivity, isScaffoldActivity, timestampMilliseconds, toolNarratesWait } from './turn-activity'
+import {
+  activitySignature,
+  formatWorkedDuration,
+  isFailedActivity,
+  isScaffoldActivity,
+  partSpanSeconds,
+  timestampMilliseconds,
+  toolNarratesWait
+} from './turn-activity'
 
 const text = (value: string) => ({ text: value, type: 'text' })
 
@@ -120,5 +128,22 @@ describe('timestampMilliseconds', () => {
     expect(timestampMilliseconds(undefined)).toBeUndefined()
     expect(timestampMilliseconds(0)).toBeUndefined()
     expect(timestampMilliseconds('1700000000')).toBeUndefined()
+  })
+})
+
+describe('partSpanSeconds', () => {
+  it('measures first-to-last part stamps, including tool completion', () => {
+    expect(partSpanSeconds([{ timestamp: 100 }, { timestamp: 220 }])).toBe(120)
+    expect(partSpanSeconds([{ timestamp: 100 }, { completedAt: 400 }])).toBe(300)
+  })
+
+  it('accepts millisecond stamps without inflating the duration', () => {
+    expect(partSpanSeconds([{ timestamp: 1_700_000_000_000 }, { timestamp: 1_700_000_600_000 }])).toBe(600)
+  })
+
+  it('returns undefined when there is nothing to span', () => {
+    expect(partSpanSeconds([])).toBeUndefined()
+    expect(partSpanSeconds([{ timestamp: 100 }])).toBeUndefined()
+    expect(partSpanSeconds([{ timestamp: 100 }, { timestamp: 100 }])).toBeUndefined()
   })
 })

@@ -136,6 +136,48 @@ export function formatWorkedDuration(seconds: number): string {
   return minutes > 0 ? `${hours}h ${minutes}m` : `${hours}h`
 }
 
+function timingSeconds(value: unknown): number | undefined {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
+    return undefined
+  }
+
+  // Transcript stamps are Unix seconds; accept millisecond stamps too so an
+  // imported/older row cannot turn a two-minute turn into "Worked".
+  return value > 1_000_000_000_000 ? value / 1000 : value
+}
+
+/** Wall-clock span of a settled message's parts, in seconds.
+ *
+ * History has no `durationS` (the desktop stamps it only while it watches a
+ * turn run) and old rows can predate completion metadata too. The part stamps
+ * are still there, so the summary can say "Worked for 2m" instead of a bare
+ * "Worked". */
+export function partSpanSeconds(parts: readonly unknown[]): number | undefined {
+  let first: number | undefined
+  let last: number | undefined
+
+  for (const raw of parts) {
+    const part = (raw ?? {}) as { completedAt?: unknown; timestamp?: unknown }
+
+    for (const value of [part.timestamp, part.completedAt]) {
+      const seconds = timingSeconds(value)
+
+      if (seconds === undefined) {
+        continue
+      }
+
+      first = first === undefined ? seconds : Math.min(first, seconds)
+      last = last === undefined ? seconds : Math.max(last, seconds)
+    }
+  }
+
+  if (first === undefined || last === undefined || last <= first) {
+    return undefined
+  }
+
+  return Math.max(1, Math.round(last - first))
+}
+
 /** Transcript timestamps are Unix SECONDS (`occurredAt = Date.now() / 1000`),
  *  but the elapsed-timer hook works in milliseconds. Anything below the
  *  millisecond epoch is seconds; already-millisecond values pass through. */

@@ -4,8 +4,8 @@ import { type FC } from 'react'
 
 import {
   formatWorkedDuration,
-  isFailedActivity,
   isScaffoldActivity,
+  partSpanSeconds,
   timestampMilliseconds
 } from '@/components/assistant-ui/thread/turn-activity'
 import { useElapsedSeconds } from '@/components/chat/activity-timer'
@@ -20,9 +20,6 @@ interface TurnActivityState {
   visible: boolean
   /** True when the scaffolding is currently hidden. */
   collapsed: boolean
-  /** A failed call is folded too; the header names it instead of pinning the
-   *  whole turn open. */
-  failed: number
   label: string
   open: boolean
   running: boolean
@@ -55,7 +52,6 @@ export function useTurnActivity({
     s.message.parts.some(part => isScaffoldActivity(part, showReasoning))
   )
 
-  const failed = useAuiState(s => s.message.parts.filter(isFailedActivity).length)
   const running = useAuiState(s => s.message.status?.type === 'running')
 
   const startedAt = useAuiState(s =>
@@ -70,14 +66,17 @@ export function useTurnActivity({
     )
   )
 
-  // Live turns carry no durationS; a hydrated settled turn does, unless it was
-  // born before the field existed. Fall back to its own start/completion marks
-  // so history still reads "Worked for 2m" instead of a bare "Worked".
-  const measuredSeconds =
-    durationS ??
-    (startedAt !== undefined && finishedAt !== undefined && finishedAt > startedAt
+  const partSpan = useAuiState(s => partSpanSeconds(s.message.parts))
+
+  // Live turns carry no durationS; history has no durationS at all. Fall back
+  // to the message timestamps, then to the first/last part stamp, so a row that
+  // actually ran for 15m says so instead of a bare "Worked".
+  const metadataSpan =
+    startedAt !== undefined && finishedAt !== undefined && finishedAt > startedAt
       ? Math.max(1, Math.round((finishedAt - startedAt) / 1000))
-      : undefined)
+      : undefined
+
+  const measuredSeconds = (durationS !== undefined && durationS > 0 ? durationS : undefined) ?? metadataSpan ?? partSpan
 
   const disclosureId = `turn-activity:${messageId}`
   const persistedOpen = useStore($toolDisclosureOpen(disclosureId))
@@ -97,7 +96,6 @@ export function useTurnActivity({
 
   return {
     collapsed: hasActivity && !open,
-    failed,
     label,
     open,
     running,
@@ -117,7 +115,6 @@ export const TurnActivityDisclosure: FC<{ durationS?: number; forceOpen?: boolea
   durationS,
   forceOpen
 }) => {
-  const { t } = useI18n()
   const messageId = useAuiState(s => s.message.id)
   const activity = useTurnActivity({ durationS, forceOpen, messageId })
 
@@ -134,11 +131,6 @@ export const TurnActivityDisclosure: FC<{ durationS?: number; forceOpen?: boolea
     >
       <ScaffoldRow onToggle={activity.toggle} open={activity.open}>
         <span className={cn(SCAFFOLD_LABEL_CLASS, activity.running && 'shimmer')}>{activity.label}</span>
-        {activity.failed > 0 && (
-          <span className="shrink-0 text-[0.625rem] text-destructive">
-            {t.assistant.tool.failedCalls(activity.failed)}
-          </span>
-        )}
       </ScaffoldRow>
     </div>
   )

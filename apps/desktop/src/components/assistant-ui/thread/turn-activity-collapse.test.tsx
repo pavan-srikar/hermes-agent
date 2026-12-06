@@ -74,6 +74,23 @@ describe('turn activity + changed-files card', () => {
     expect(await screen.findAllByText('1 file changed')).toHaveLength(2)
   })
 
+  it('derives a duration from part stamps when history has no durationS', async () => {
+    const historical = message('assistant-history') as ThreadMessage
+    const parts = historical.content as unknown as Array<{ timestamp?: number }>
+
+    parts[0].timestamp = 1_700_000_000
+    parts[1].timestamp = 1_700_000_900
+    ;(historical.metadata as { custom: Record<string, unknown> }).custom = { timelineTimestamp: 1_700_000_000 }
+
+    render(
+      <ThreadRuntime messages={[historical]}>
+        <Thread />
+      </ThreadRuntime>
+    )
+
+    expect(await screen.findByText('Worked for 15m')).toBeTruthy()
+  })
+
   it('collapses the turn scaffolding and toggles back open', async () => {
     const { container } = render(
       <ThreadRuntime messages={[message()]}>
