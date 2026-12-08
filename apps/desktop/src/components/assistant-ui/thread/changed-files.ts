@@ -42,15 +42,43 @@ export function changedFileDir(path: string): string {
 interface ChangedFilePart {
   toolResultMetadata?: ToolResultMetadata
   args?: unknown
+  isError?: unknown
   result?: unknown
   toolName?: unknown
   type?: unknown
 }
 
 /**
+ * An all-additions diff for a `write_file` call. Its result carries only a byte
+ * count, never a diff, so without this every file a turn wrote outright — which
+ * is every new file — is dropped from the card. `content` is the file as
+ * written, so for a created file the counts are exact; for an overwrite they
+ * read as a whole-file rewrite (the pre-image isn't in the transcript).
+ */
+function writtenFileDiff(part: ChangedFilePart, args: Record<string, unknown>, result: Record<string, unknown>): string {
+  // A result means the call settled; the write tool sets `bytes_written` on
+  // success and `error` on failure, and a still-running call has neither.
+  if (part.toolName !== 'write_file' || part.result === undefined || part.isError || result.error) {
+    return ''
+  }
+
+  const content = typeof args.content === 'string' ? args.content : ''
+  const path = fileEditPath(args, result)
+
+  if (!content || !path) {
+    return ''
+  }
+
+  const lines = content.replace(/\n$/, '').split('\n')
+
+  return `--- /dev/null\n+++ b/${path}\n@@ -0,0 +1,${lines.length} @@\n${lines.map(line => `+${line}`).join('\n')}`
+}
+
+/**
  * One row per file the turn edited, in first-touched order, with the +/- of
- * every edit to that file summed. Only landed edits with a diff count: a call
- * still running has no result, and a failed one changed nothing.
+ * every edit to that file summed. Only landed edits count: a call still running
+ * has no result, and a failed one changed nothing. `patch` reports its diff,
+ * `write_file` doesn't, so a landed write is described from its content.
  */
 export function deriveChangedFiles(parts: readonly unknown[]): ChangedFile[] {
   const byPath = new Map<string, ChangedFile>()
@@ -62,14 +90,15 @@ export function deriveChangedFiles(parts: readonly unknown[]): ChangedFile[] {
       continue
     }
 
+    const args = parseMaybeObject(part.args)
     const result = toolResultRecord(part)
-    const diff = inlineDiffFromResult(result)
+    const diff = inlineDiffFromResult(result) || writtenFileDiff(part, args, result)
 
     if (!diff) {
       continue
     }
 
-    const path = fileEditPath(parseMaybeObject(part.args), result)
+    const path = fileEditPath(args, result)
 
     if (!path) {
       continue
