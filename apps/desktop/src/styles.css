@@ -641,7 +641,7 @@
     --ui-widget-surface-background: color-mix(in srgb, var(--ui-bg-editor) 88%, #000);
     /* The changed-files card's grey wash: ink at alpha over a near-black
        transcript, so the panel reads as a surface without glowing. */
-    --ui-changed-files-background: color-mix(in srgb, var(--ui-text-primary) 15%, transparent);
+    --ui-changed-files-background: color-mix(in srgb, var(--ui-text-primary) 10%, transparent);
   }
 
   /* ── Window glass (Settings → Appearance → Window Translucency: Glass) ──
