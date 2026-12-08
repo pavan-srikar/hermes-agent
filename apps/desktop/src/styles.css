@@ -439,6 +439,12 @@
     /* Catalog Plugin/Skill badges (HADESK-1188): a quiet tile darker than the card carrying it,
        in both themes, so the type never reads as an Install/Installed state. */
     --ui-surface-type-badge: color-mix(in srgb, #000 7%, transparent);
+    /* The changed-files summary is the one widget that closes a turn of prose
+       and has to read as a panel from across the room, so it gets a plain grey
+       wash instead of the near-invisible widget fill. Alpha, not a solid, so it
+       follows whatever sits behind it; heavier in dark (see the `.dark`
+       override) because the transcript there is nearly black. */
+    --ui-changed-files-background: color-mix(in srgb, var(--ui-text-primary) 7.5%, transparent);
     --ui-chat-bubble-background: color-mix(
       in srgb,
       var(--theme-bubble-seed) var(--theme-mix-bubble),
@@ -665,6 +671,9 @@
        transcript. Derived from the card so every skin follows its own seed. */
     --ui-widget-surface-background: color-mix(in srgb, var(--ui-bg-editor) 88%, #000);
     --ui-surface-type-badge: color-mix(in srgb, #000 32%, transparent);
+    /* The changed-files card's grey wash: ink at alpha over a near-black
+       transcript, so the panel reads as a surface without glowing. */
+    --ui-changed-files-background: color-mix(in srgb, var(--ui-text-primary) 15%, transparent);
   }
 
   /* ── Window glass (Settings → Appearance → Window Translucency: Glass) ──
@@ -3760,6 +3769,14 @@ button[data-slot='aui_msg-reactions'] svg {
   --hud-overlay-ink: var(--ui-text-primary);
   --hud-overlay-ink-user: var(--ui-text-primary);
   text-shadow: none;
+}
+
+/* The changed-files card needs a more present fill than the rest of the widget
+   shell: re-point the shell's own token on that one element, so the radius,
+   padding and the HUD re-inking rule above (matched on the shell class) all
+   stay exactly as they are. */
+[data-slot='aui_changed-files'] {
+  --ui-widget-surface-background: var(--ui-changed-files-background);
 }
 
 /* …except your OWN lines. With the bubble gone at rest, white-on-white is the
