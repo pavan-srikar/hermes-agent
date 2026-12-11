@@ -8,9 +8,11 @@
 // its identity lets every row in that notify share a single O(n) pass.
 
 type Row = { readonly id: string; readonly role: string }
+type PartRow = { readonly id: string; readonly parts: readonly unknown[] }
 
 const indexCache = new WeakMap<readonly Row[], Map<string, number>>()
 const userOrdinalCache = new WeakMap<readonly Row[], Map<string, number>>()
+const partsCache = new WeakMap<readonly PartRow[], Map<string, readonly unknown[]>>()
 
 function memo(
   cache: WeakMap<readonly Row[], Map<string, number>>,
@@ -55,4 +57,47 @@ export function threadUserOrdinal(messages: readonly Row[], id: string): null | 
       return map
     }).get(id) ?? null
   )
+}
+
+/**
+ * The parts of several rows, in the order given, as one array.
+ *
+ * The changed-files card closes a response group but renders in one row of it,
+ * so it has to reach the tool calls sitting in the group's other rows — a turn
+ * that ends on prose would otherwise summarise only that prose. Flattening
+ * inside the selector would hand React a fresh array on every notify and
+ * re-derive the card per streamed chunk, so the result is keyed on the messages
+ * array (one identity per notify) and comes back referentially stable until the
+ * transcript actually moves.
+ */
+export function threadResponseParts(messages: readonly PartRow[], ids: readonly string[]): readonly unknown[] {
+  const key = ids.join('\n')
+  let byKey = partsCache.get(messages)
+
+  if (!byKey) {
+    byKey = new Map()
+    partsCache.set(messages, byKey)
+  }
+
+  const cached = byKey.get(key)
+
+  if (cached) {
+    return cached
+  }
+
+  const parts: unknown[] = []
+
+  for (const id of ids) {
+    // ids come from the group's own rows, so a miss is a transcript replaced
+    // mid-notify: that snapshot still caches what resolved for it.
+    const row = messages.find(message => message.id === id)
+
+    if (row) {
+      parts.push(...row.parts)
+    }
+  }
+
+  byKey.set(key, parts)
+
+  return parts
 }

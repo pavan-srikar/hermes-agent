@@ -58,4 +58,17 @@ describe('deriveChangedFiles', () => {
 
     expect(rows.map(row => row.path)).toEqual(['docs/a.md', 'b.md'])
   })
+
+  it('counts edits from an earlier row of the turn, not just the row the card sits in', () => {
+    // A turn ends on prose: the card renders in that last row, but the writes
+    // are in the tool-only rows before it, so it has to read the whole group.
+    const messages = [
+      { id: 'a1', parts: [write('notes.md', 'a\nb\n')] },
+      { id: 'a2', parts: [{ type: 'text', text: 'Done.' }] }
+    ]
+
+    expect(deriveChangedFiles(threadResponseParts(messages, ['a1', 'a2']))).toMatchObject([
+      { added: 2, path: 'notes.md', removed: 0 }
+    ])
+  })
 })

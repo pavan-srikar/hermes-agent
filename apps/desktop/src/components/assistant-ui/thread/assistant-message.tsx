@@ -35,10 +35,10 @@ import {
 import { MessageHoverTime } from '@/components/assistant-ui/thread/message-hover-time'
 import { MESSAGE_PARTS_COMPONENTS } from '@/components/assistant-ui/thread/message-parts'
 import { ReactionPicker } from '@/components/assistant-ui/thread/message-reactions'
-import { answersDeliveredResult, ResponseMessageIds } from '@/components/assistant-ui/thread/response-group'
+import { answersDeliveredResult, ResponseGroupIds, ResponseMessageIds } from '@/components/assistant-ui/thread/response-group'
 import { useResponseHover } from '@/components/assistant-ui/thread/response-hover'
 import { PendingReplyIndicator, TurnActivityIndicator } from '@/components/assistant-ui/thread/status'
-import { threadMessageIndex } from '@/components/assistant-ui/thread/thread-message-index'
+import { threadMessageIndex, threadResponseParts } from '@/components/assistant-ui/thread/thread-message-index'
 import { MessageTimelineTimestamp } from '@/components/assistant-ui/thread/timeline-timestamp'
 import { tailReply } from '@/components/assistant-ui/thread/turn-activity'
 import { FoldedMessageMark, noteFolded, TurnWorkFoldContext } from '@/components/assistant-ui/thread/turn-work-fold'
@@ -563,8 +563,8 @@ const AssistantPreviewEmbeds: FC = () => {
 /**
  * PERF leaf: owns the `settledParts` selector so the tail's settle stops
  * re-rendering the message root. This is the one status-derived selector that
- * returns an OBJECT (`s.message.parts`) rather than a primitive, so it cannot
- * bail out on identity churn — keeping it at the root meant every settle
+ * returns an OBJECT (a parts array) rather than a primitive, so it cannot bail
+ * out on identity churn — keeping it at the root meant every settle
  * re-rendered the root and everything under it.
  *
  * Cursor's changed-files card only appears once the turn settles: while the
@@ -577,6 +577,12 @@ const AssistantPreviewEmbeds: FC = () => {
  * summary, not a per-turn artifact: leaving one behind on every reply would
  * stack a wall of stale cards down the transcript. Sending the next message
  * retires it — the working tree it describes is already history by then.
+ *
+ * The parts are the whole GROUP's, not this row's: Hermes ends a turn on a
+ * prose message, so the edits live in the rows before the one the footer
+ * closes on. A single-row group keeps its own array (the test for the common
+ * case), and `threadResponseParts` hands back a per-snapshot cached array so
+ * the flattening does not re-derive the card on every chunk.
  */
 /** Undo for each job this reply saved without a card, under its text: the tool rows fold away. */
 const ReplyCronUndo: FC = () => {
@@ -596,10 +602,16 @@ const ReplyCronUndo: FC = () => {
 }
 
 const SettledChangedFiles: FC = () => {
-  const settledParts = useAuiState(s => {
-    const isLastMessage = s.thread.messages[s.thread.messages.length - 1]?.id === s.message.id
+  const groupIds = useContext(ResponseGroupIds)
 
-    return s.message.status?.type === 'running' || !isLastMessage ? EMPTY_PARTS : s.message.parts
+  const settledParts = useAuiState(state => {
+    const isLastMessage = state.thread.messages[state.thread.messages.length - 1]?.id === state.message.id
+
+    if (state.message.status?.type === 'running' || !isLastMessage) {
+      return EMPTY_PARTS
+    }
+
+    return groupIds.length > 1 ? threadResponseParts(state.thread.messages, groupIds) : state.message.parts
   })
 
   return settledParts.length ? <ChangedFilesCard parts={settledParts} /> : null
