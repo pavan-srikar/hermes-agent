@@ -45,6 +45,10 @@ const REVIEW_NOTICE_RE = /^review:/
 
 export const ResponseMessageIds = createContext<readonly string[]>([])
 
+/** Every row of the section, text-bearing or not: the changed-files card reads
+ *  the tool-only rows too, since those are the ones that carry the edits. */
+export const ResponseGroupIds = createContext<readonly string[]>([])
+
 interface ResponseMessagesProps {
   components: ComponentProps<typeof ThreadPrimitive.MessageByIndex>['components']
   /** The turn's messages, by id. Ids, not positions: older history loading in front of a turn
@@ -226,11 +230,13 @@ export const ResponseMessages = memo(
       ...sections.map(section =>
         section.response ? (
           <ResponseMessageIds.Provider key={section.key} value={section.assistantIds}>
-            <TurnWorkSection ids={section.ids} promptId={section.promptId} rows={section.rows}>
-              {section.ids.map(id => (
-                <ThreadPrimitive.Unstable_MessageById components={components} key={id} messageId={id} />
-              ))}
-            </TurnWorkSection>
+            <ResponseGroupIds.Provider value={section.ids}>
+              <TurnWorkSection ids={section.ids} promptId={section.promptId} rows={section.rows}>
+                {section.ids.map(id => (
+                  <ThreadPrimitive.Unstable_MessageById components={components} key={id} messageId={id} />
+                ))}
+              </TurnWorkSection>
+            </ResponseGroupIds.Provider>
           </ResponseMessageIds.Provider>
         ) : section.review && section.ids.length > 1 ? (
           <ReviewNoteGroup components={components} ids={section.ids} key={section.key} />
