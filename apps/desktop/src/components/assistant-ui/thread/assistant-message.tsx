@@ -33,9 +33,9 @@ import {
 import { MessageHoverTime } from '@/components/assistant-ui/thread/message-hover-time'
 import { MESSAGE_PARTS_COMPONENTS } from '@/components/assistant-ui/thread/message-parts'
 import { ReactionPicker } from '@/components/assistant-ui/thread/message-reactions'
-import { ResponseMessageIds } from '@/components/assistant-ui/thread/response-group'
+import { ResponseGroupIds, ResponseMessageIds } from '@/components/assistant-ui/thread/response-group'
 import { ResponseLoadingIndicator, TurnActivityIndicator } from '@/components/assistant-ui/thread/status'
-import { threadMessageIndex } from '@/components/assistant-ui/thread/thread-message-index'
+import { threadMessageIndex, threadResponseParts } from '@/components/assistant-ui/thread/thread-message-index'
 import { MessageTimelineTimestamp } from '@/components/assistant-ui/thread/timeline-timestamp'
 import { TurnActivityDisclosure } from '@/components/assistant-ui/thread/turn-activity-disclosure'
 import { useMessageReactions, useTapbackDoubleClick } from '@/components/assistant-ui/thread/use-message-reactions'
@@ -513,8 +513,8 @@ const AssistantPreviewEmbeds: FC = () => {
 /**
  * PERF leaf: owns the `settledParts` selector so a turn's settle stops
  * re-rendering the message root. This is the one status-derived selector that
- * returns an OBJECT (`s.message.parts`) rather than a primitive, so it cannot
- * bail out on identity churn — keeping it at the root meant every settle
+ * returns an OBJECT (a parts array) rather than a primitive, so it cannot bail
+ * out on identity churn — keeping it at the root meant every settle
  * re-rendered the root and everything under it.
  *
  * The card only appears once the turn settles and only on the final reply of
@@ -523,11 +523,23 @@ const AssistantPreviewEmbeds: FC = () => {
  * turns keep theirs — the card is a record of what that turn changed, not a
  * slot the next message erases. `EMPTY_PARTS` while running keeps this
  * selector referentially stable across the 30 Hz delta stream.
+ *
+ * The parts are the whole GROUP's, not this row's: Hermes ends a turn on a
+ * prose message, so the edits live in the rows before the one the footer
+ * closes on. A single-row group keeps its own array (the test for the common
+ * case), and `threadResponseParts` hands back a per-snapshot cached array so
+ * the flattening does not re-derive the card on every chunk.
  */
 const SettledChangedFiles: FC<{ enabled: boolean }> = ({ enabled }) => {
-  const settledParts = useAuiState(s =>
-    s.message.status?.type === 'running' || !enabled ? EMPTY_PARTS : s.message.parts
-  )
+  const groupIds = useContext(ResponseGroupIds)
+
+  const settledParts = useAuiState(state => {
+    if (state.message.status?.type === 'running' || !enabled) {
+      return EMPTY_PARTS
+    }
+
+    return groupIds.length > 1 ? threadResponseParts(state.thread.messages, groupIds) : state.message.parts
+  })
 
   const messageId = useAuiState(s => s.message.id)
 
