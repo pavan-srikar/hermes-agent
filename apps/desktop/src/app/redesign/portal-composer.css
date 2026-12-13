@@ -1,8 +1,8 @@
-/* The redesigned composer (Figma 906:19843 / card 906:19844 / edge 906:19872).
+/* The redesigned composer (Figma 906:19843 / card 906:19844).
    A 480 (landing) or 640 (conversation) card: no border, 9px top corners,
    16px padding and 16px rhythm between a model row, a two-line editor and an
-   action row, then a 2px spectrum edge flush under it. Width and position
-   live in app/chat/stage.css with the shared conversation column. */
+   action row. Width and position live in app/chat/stage.css with the shared
+   conversation column. */
 :root[data-shell='portal'] [data-redesigned-composer] {
   /* The editor's cap where room is scarce (a phone, or a window shorter than 30rem): ~150px. */
   --composer-input-max-height-tight: min(9.375rem, 25dvh);
@@ -91,13 +91,10 @@
   border-radius: var(--portal-radius-panel) var(--portal-radius-panel) 0 0;
 }
 
-/* The spectrum edge sits under the card, not over its fill. */
-:root[data-shell='portal'] [data-slot='composer-surface']:has(> .portal-composer-edge) {
-  padding-bottom: 2px;
-}
-
-:root[data-shell='portal'] .portal-composer-edge + [aria-hidden] {
-  bottom: 2px;
+/* The card's backing sits flush with its bottom edge (there is no spectrum
+   edge under it any more). */
+:root[data-shell='portal'] [data-redesigned-composer] [data-slot='composer-surface'] {
+  padding-bottom: 0;
 }
 
 /* Portal's composer card is opaque (`--portal-composer-fill`): drop classic's
@@ -119,43 +116,14 @@
   box-shadow: 0 0 0 1px var(--portal-raw-ink-60);
 }
 
-/* 16 + 18 + 16 + 46 + 16 + 18 + 16 = 146 above the 2px edge. */
+/* 16 + 18 + 16 + 46 + 16 + 18 + 16 = 146. */
 :root[data-shell='portal'] [data-redesigned-composer] [data-slot='composer-fade'] {
   min-height: 9.125rem;
 }
 
-/* Static spectrum edge. It is the composer's focus signal too: Figma's own
-   strength (906:19872 paints it at .8) while the composer holds focus (its
-   resting landing state), dimmed to half that once focus leaves, so no ring
-   outlines the autofocused card. */
-:where(:root[data-shell='portal']) .portal-composer-edge {
-  position: absolute;
-  z-index: var(--portal-layer-dock);
-  inset: auto 0 0;
-  height: 2px;
-  pointer-events: none;
-  opacity: 0.4;
-  background: linear-gradient(
-    to right,
-    var(--portal-surface-brand),
-    var(--portal-spectrum-red) 84.135%,
-    var(--portal-spectrum-yellow)
-  );
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  :root[data-shell='portal'] .portal-composer-edge {
-    transition: opacity var(--portal-motion-fast) var(--portal-ease);
-  }
-}
-
-:root[data-shell='portal'] [data-slot='composer-root']:focus-within .portal-composer-edge {
-  opacity: 0.8;
-}
-
-:root[data-shell='portal'] [data-slot='composer-root'][data-drag-active] .portal-composer-edge {
-  opacity: 1;
-}
+/* The composer is one plain card: no spectrum edge under it. Focus shows as
+   the card's own stroke (`--dt-composer-ring`, styles.css), which the HUD
+   re-points at `--portal-stroke-strong`; nothing paints a rainbow at rest. */
 
 /* Model row (906:19845): message glyph, then the model and effort as quiet
    right-aligned text; the menus stay behind them. */
@@ -612,7 +580,7 @@
 }
 
 /* ── Bot Mode group chat composer parity ──────────────────────────────────
-   Same card fill, 9px top corners, 2px spectrum edge and labeled Send control as
+   Same card fill, 9px top corners and labeled Send control as
    [data-redesigned-composer], keeping only the group-supported controls (attach +
    reply chip + Send). Its height is the single chat's [data-portal-composer] bar:
    `+` · editor · Send on one 36px row (44px on touch), 8px above and below, so an
