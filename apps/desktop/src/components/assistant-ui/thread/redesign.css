@@ -650,12 +650,13 @@
   mask-image: linear-gradient(to bottom, var(--portal-raw-black), transparent);
 }
 
-/* A prompt hugs its text at the far edge (491:40653): Figma's 380 in its 640 column, and the same
-   share of a wider one, so a long prompt does not stand as a narrow tower beside a 960 reply. */
+/* Full-width prompt (this user's chat): the bubble spans the conversation
+   column instead of hugging its text at the far edge, so a short prompt reads
+   as the same box as a long one rather than a narrow chip floating right. */
 :root[data-shell='portal'] [data-slot='aui_user-bubble-actions'] {
-  width: fit-content;
-  max-width: min(100%, max(23.75rem, 60%));
-  align-self: flex-end;
+  width: 100%;
+  max-width: 100%;
+  align-self: stretch;
 }
 
 :root[data-shell='portal'] [data-slot='aui_edit-composer-root'] .composer-human-message-container {
