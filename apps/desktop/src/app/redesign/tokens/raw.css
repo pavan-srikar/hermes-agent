@@ -33,6 +33,13 @@
   --portal-raw-green-ink-dark: #3fd68a;
   --portal-raw-cyan: #00f2f2;
   --portal-raw-cyan-ink-light: #00696b;
+  /* The Tokyo Night prompt (this user's chat): the bubble's slate fill and its outline, one pair per
+     mode. The classic shell carried them as `--dt-user-bubble`; promoted here so the portal's prompt
+     can paint with the same slate instead of the default ink wash. */
+  --portal-raw-prompt-slate-dark: #414868;
+  --portal-raw-prompt-outline-dark: #545c7e;
+  --portal-raw-prompt-slate-light: #24283b;
+  --portal-raw-prompt-outline-light: #3d59a1;
   /* The ink on a bright fill: the dark canvas navy (--portal-raw-navy-channels). */
   --portal-raw-navy: #0b0b24;
   /* The accent the brand gesture wears: the blue, or the person's pick (data-portal-accent, below). The

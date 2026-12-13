@@ -758,6 +758,10 @@ blocks'; an override under a media query (a width class, a coarse pointer) is no
 | `--portal-raw-green-ink-dark` | `#3fd68a` | ″ |  |
 | `--portal-raw-cyan` | `#00f2f2` | ″ |  |
 | `--portal-raw-cyan-ink-light` | `#00696b` | ″ |  |
+| `--portal-raw-prompt-slate-dark` | `#414868` | ″ | The Tokyo Night prompt (this user's chat): the bubble's slate fill and its outline, one pair per mode. The classic shell carried them as `--dt-user-bubble`; promoted here so the portal's prompt can paint with the same slate instead of the default ink wash. |
+| `--portal-raw-prompt-outline-dark` | `#545c7e` | ″ |  |
+| `--portal-raw-prompt-slate-light` | `#24283b` | ″ |  |
+| `--portal-raw-prompt-outline-light` | `#3d59a1` | ″ |  |
 | `--portal-raw-navy` | `#0b0b24` | ″ | The ink on a bright fill: the dark canvas navy (--portal-raw-navy-channels). |
 | `--portal-raw-accent` | `var(--portal-raw-blue)` | ″ | The accent the brand gesture wears: the blue, or the person's pick (data-portal-accent, below). The navy family (veils, panels, the composer card) stays on the blue whatever the accent. |
 | `--portal-raw-accent-on` | `var(--portal-raw-white)` | ″ |  |
@@ -1183,11 +1187,14 @@ blocks'; an override under a media query (a width class, a coarse pointer) is no
 | `--portal-radius-tile` | `12px` | ″ | Media cards and the collections they sit beside (Library 1163:18113: 12px; its table draws 15, held to the card's step). |
 | `--portal-radius-sheet-card` | `0.625rem` | ″ | Messaging platform drawer cards and banners (HADESK-528, Foundations 06: 10px). |
 | `--portal-radius-surface` | `6px` | ″ | Chat content (bubble, tool row, code card) and chat-sidebar rows (491:40655, 147:7470). |
+| `--portal-radius-prompt` | `1rem` | ″ | The prompt bubble: rounder than the surfaces around it so a turn reads as a bubble at a glance (this user's chat, 16px). |
+| `--portal-radius-conversation-card` | `1rem` | ″ | The changed-files card that closes a turn: matches the prompt's step. |
 | `--portal-radius-floating` | `8px` | ″ | Popovers, dialogs, choice tiles (616:1685). |
 | `--portal-radius-panel` | `9px` | ″ | The outer top corner of panels, the stage and the composer (906:19804). |
-| `--portal-radius-composer` | `0.75rem` | ″ | The redesigned composer's one rounded rectangle (HADESK-378). |
+| `--portal-radius-composer` | `1.25rem` | ″ | The redesigned composer's one rounded rectangle (HADESK-378). |
 | `--portal-radius-connector-card` | `1rem` | ″ | Chat in-transcript connector and catalog-install cards (HADESK-1188): the quiet 16px surface the card's rows sit on; the rows carry the dividers, not the card. |
 | `--portal-radius-composer-control` | `0.625rem` | ″ | The composer's 36px icon buttons — plus, mic, ×, ■, Mute, … (HADESK-378, Yuna's 10px). |
+| `--portal-radius-composer-inner` | `9px` | ″ | Controls seated inside the redesigned composer card (mode chips, send, +): one step tighter than the card's own 20px so they read as content, not as buttons on a panel. |
 | `--portal-radius-frame` | `15px` | ″ | The workspace frame: the one card the chat sidebar and the stage (or a page's nav and body) sit in, inset from the window (Content 16292:14463). Global Settings' cards round the same (Card 16292:16456). |
 | `--portal-radius-settings-card` | `var(--portal-radius-frame)` | ″ |  |
 | `--portal-radius-settings-link` | `9px` | ″ | The Settings column's Agent settings card (16292:16428). |
@@ -1244,7 +1251,7 @@ blocks'; an override under a media query (a width class, a coarse pointer) is no
 |---|---|---|---|
 | `--portal-layer-tray-veil` | `2` | ″ | The notifications tray's scroll veil, over the list but under its pinned header (HADESK-1076). |
 | `--portal-layer-frame-corners` | `2` | ″ | Layout-tree corner-spandrel masks: over layout-cover's z-index: 1 top highlight without clipping. |
-| `--portal-layer-dock` | `5` | ″ | The docked composer's own top layer (its spectrum edge over the card). |
+| `--portal-layer-dock` | `5` | ″ | The docked composer's own top layer (its card edge over the stage). |
 | `--portal-layer-stage-overlay` | `20` | ″ | What floats over the transcript inside the stage (the conversation header row). |
 | `--portal-layer-sheet-scrim` | `44` | ″ | Sheets below wide (the chat sidebar, a page panel) and their scrim: over the stage and the band, under menus and popovers (z-50), so a row's menu opens over its sheet. The rail joins a compact sheet from outside the page layer, so it alone sits just over route pages and z-50 surfaces. |
 | `--portal-layer-sheet` | `45` | ″ |  |
