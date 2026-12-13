@@ -454,6 +454,7 @@ function StatusTrayCard({ sections }: { sections: { key: string; node: ReactNode
         // surface below it: the classic look. The redesign joins it edge to edge.
         'mx-2 flex min-h-0 max-h-[inherit] shrink flex-col overflow-hidden rounded-b-none border-b border-b-transparent'
       )}
+      data-slot="composer-status-tray"
     >
       <div className="min-h-0 overflow-y-auto overscroll-y-contain" data-slot="status-stack-scroll">
         <div className="transition-opacity duration-200 ease-out" data-slot="status-stack-content">
