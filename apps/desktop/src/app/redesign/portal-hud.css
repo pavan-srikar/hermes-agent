@@ -8,7 +8,7 @@
    lines take the brand ink lightened for body text on it; the agent's stay white. */
 :root[data-shell='portal'] [data-hud-shell] {
   --hud-sheet: var(--portal-raw-navy-channels);
-  /* Keep the bottom spectrum edge as the sole focus signal instead of a competing blue ring. */
+  /* Focus shows as the card's own stroke, not a competing blue ring. */
   --dt-composer-ring: var(--portal-stroke-strong);
 }
 
@@ -54,7 +54,7 @@
 }
 
 /* Compact Spotlight bar proportions with crisp floating stroke, elevation, and full panel radius
-   so the spectrum edge clips cleanly inside the rounded bottom corners. */
+   so the card clips cleanly inside the rounded bottom corners. */
 :root[data-shell='portal'] [data-hud-shell] [data-slot='composer-root'] {
   border-radius: var(--portal-radius-panel);
 }

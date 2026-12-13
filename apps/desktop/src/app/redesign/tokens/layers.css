@@ -5,7 +5,7 @@
   --portal-layer-tray-veil: 2;
   /* Layout-tree corner-spandrel masks: over layout-cover's z-index: 1 top highlight without clipping. */
   --portal-layer-frame-corners: 2;
-  /* The docked composer's own top layer (its spectrum edge over the card). */
+  /* The docked composer's own top layer (its card edge over the stage). */
   --portal-layer-dock: 5;
   /* What floats over the transcript inside the stage (the conversation header row). */
   --portal-layer-stage-overlay: 20;
