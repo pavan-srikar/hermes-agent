@@ -706,6 +706,25 @@
   outline-offset: 2px;
 }
 
+/* Tokyo Night prompt (ported from styles.css). The portal paints the prompt
+   with `--portal-conversation-fill` — ink at 5% — so the classic
+   `--dt-user-bubble` fill never reached it and the user's turn stayed a faint
+   wash on the navy stage. Re-point the fill on the prompt and its edit
+   composer: the transparency lever, the border mix and `--dt-user-bubble` all
+   read this variable, so they follow. Ink, refs, inline code and the hover
+   chip still come from styles.css, which these roots already match. */
+:root.dark[data-shell='portal']
+  :is([data-slot='aui_user-message-root'], [data-slot='aui_edit-composer-root']) {
+  --portal-conversation-fill: #414868;
+  --dt-user-bubble-border: #545c7e;
+}
+
+:root:not(.dark)[data-shell='portal']
+  :is([data-slot='aui_user-message-root'], [data-slot='aui_edit-composer-root']) {
+  --portal-conversation-fill: #24283b;
+  --dt-user-bubble-border: #3d59a1;
+}
+
 :root[data-shell='portal'] [data-slot='aui_edit-composer-root'] .composer-human-message {
   border-color: var(--ui-stroke-secondary);
 }
@@ -1456,6 +1475,14 @@
   border-radius: var(--portal-radius-surface);
   background: var(--portal-conversation-fill);
   box-shadow: none;
+}
+
+/* The changed-files card keeps the grey ink wash the classic shell gives it
+   (styles.css `--ui-changed-files-background`) instead of the conversation
+   fill: the wash follows whatever sits behind it, so it holds its edge on the
+   portal's navy stage as well. Artifact cards keep the fill. */
+:root[data-shell='portal'] [data-slot='aui_thread-content'] [data-slot='aui_changed-files'] {
+  background: var(--ui-changed-files-background);
 }
 
 :root[data-shell='portal'] [data-slot='aui_thread-content'] [data-slot='aui_thinking-disclosure'] {
