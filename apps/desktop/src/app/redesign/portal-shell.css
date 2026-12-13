@@ -72,9 +72,13 @@
   :root[data-shell='portal'] [data-slot='layout-cover'] {
     position: relative;
     isolation: isolate;
-    margin-block-start: var(--portal-workspace-inset-top);
-    margin-inline-end: var(--portal-workspace-inset-end);
-    margin-block-end: var(--portal-workspace-inset-bottom);
+    /* One window: the workspace is the window's own surface, flush on every
+       edge. The 6px canvas inset that framed it (and its card stroke, radius
+       and shadows) is gone, so the chat no longer reads as a window inside a
+       window and the self-drawn window controls seat on the true corner. */
+    margin-block-start: 0;
+    margin-inline-end: 0;
+    margin-block-end: 0;
   }
 
   :root[data-shell='portal'] [data-slot='layout-cover']:has(+ [data-slot='developer-rail']) {
@@ -89,17 +93,14 @@
     margin-block-start: max(var(--portal-workspace-inset-top), var(--window-native-top, 0px));
   }
 
-  /* Self-drawn - □ × (Windows/Linux/WSLg): seat the cluster inside the rounded workspace
-     card's top-right corner, spanning the 48px chat bar. The card draws a 1px stroke inside its
-     6px inset, so the cluster starts ON the stroke's inner edge on both axes and clears the 14px
-     corner radius concentrically: vertical centre = 6px inset + 1px stroke + 48 / 2 = 31px,
-     exactly the header row's controls, and the outer 15px corner wraps the cluster's 14px one. */
+  /* Self-drawn - □ × (Windows/Linux/WSLg): the workspace is the window's own
+     surface now, so the cluster seats on the true top-right corner and the chat
+     bar's full height is its hit area. */
   :root[data-shell='portal'][data-window-controls-end] [data-window-controls] {
-    top: calc(var(--portal-workspace-inset-top) + 1px);
-    right: calc(var(--portal-workspace-inset-end) + 1px);
+    top: 0;
+    right: 0;
     height: var(--portal-chat-bar-height);
-    /* token-exempt: clip the red close hover inside the frame's 1px stroke. */
-    border-start-end-radius: calc(var(--portal-radius-frame) - 1px);
+    border-start-end-radius: 0;
     overflow: hidden;
   }
 
@@ -138,15 +139,11 @@
   html[data-hermes-desktop-host='browser']:root[data-shell='portal'] [data-slot='global-nav']::before {
     display: none;
   }
+  /* No card, no elevation: with the workspace flush to the window these two
+     overlays would draw a shadow and a top highlight around the whole app. */
   :root[data-shell='portal'] [data-slot='layout-cover']::before,
   :root[data-shell='portal'] [data-slot='layout-cover']::after {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    inset: 0;
-    border-radius: var(--portal-radius-frame);
-    box-shadow: var(--portal-shadow-workspace);
-    pointer-events: none;
+    display: none;
   }
 
   /* The highlight is a top-edge inset shadow; cap the overlay to the top corners so it does not
@@ -161,11 +158,12 @@
   }
 
   /* Only the frame rounds: its tree clips every column to the outer 15px corners and carries the
-     1px perimeter stroke (Panels card 2366:20540). */
+     1px perimeter stroke (Panels card 2366:20540). Neither applies any more: the workspace is the
+     window's own surface, so there is no inner corner and no perimeter to stroke. */
   :root[data-shell='portal'] [data-slot='layout-tree'] {
     overflow: clip;
-    border: 1px solid var(--portal-stroke-hairline);
-    border-radius: var(--portal-radius-frame);
+    border: 0;
+    border-radius: 0;
   }
 
   :root[data-shell='portal'] [data-overlay-surface][data-page-surface] {

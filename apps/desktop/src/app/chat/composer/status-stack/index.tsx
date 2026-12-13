@@ -450,6 +450,7 @@ function StatusTrayCard({ scrolledUp, sections }: { scrolledUp: boolean; section
         // surface below it: the classic look. The redesign joins it edge to edge.
         'mx-2 flex min-h-0 max-h-[inherit] shrink flex-col overflow-hidden rounded-b-none border-b border-b-transparent'
       )}
+      data-slot="composer-status-tray"
     >
       <div className="min-h-0 overflow-y-auto overscroll-y-contain" data-slot="status-stack-scroll">
         <div

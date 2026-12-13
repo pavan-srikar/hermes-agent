@@ -91,6 +91,27 @@
   border-radius: var(--portal-radius-panel) var(--portal-radius-panel) 0 0;
 }
 
+/* One flat card, no strokes: the composer and the status/queue strip above it
+   drop their 1px hairlines. On the portal the fill is the edge — the card is
+   lighter than the stage — so the ring only drew a box inside the window.
+   `!important` because the ring arrives as Tailwind's `.border` utility, which
+   sits in the utilities layer and beats every rule in this file. */
+:root[data-shell='portal'] [data-redesigned-composer] [data-slot='composer-surface'],
+:root[data-shell='portal'] [data-redesigned-composer] [data-slot='composer-status-tray'] {
+  border-width: 0 !important;
+}
+
+/* The strip fuses with the card below, so it takes the card's own top corners. */
+:root[data-shell='portal'] [data-redesigned-composer] [data-slot='composer-status-tray'] {
+  border-start-start-radius: var(--portal-radius-composer);
+  border-start-end-radius: var(--portal-radius-composer);
+}
+
+/* The composer's controls round with it instead of keeping the app-wide 3px. */
+:root[data-shell='portal'] [data-redesigned-composer] {
+  --portal-radius-control: 9px;
+}
+
 /* The card's backing sits flush with its bottom edge (there is no spectrum
    edge under it any more). */
 :root[data-shell='portal'] [data-redesigned-composer] [data-slot='composer-surface'] {
@@ -789,9 +810,11 @@
   --composer-input-max-height: min(15rem, 40dvh);
   position: relative;
   overflow: hidden;
-  /* 36 + 7 + 9 + the 2px ring = a 54px resting card. */
-  padding: 7px 7px 9px;
-  border: 1px solid var(--portal-stroke-control) !important;
+  /* No ring: the card reads by its lighter fill against the stage, so the
+     composer carries no stroke of its own (the ring used to cost 2px of height
+     here, now spent on padding so the resting card still measures 54px). */
+  padding: 8px 8px 10px;
+  border: 0 !important;
   border-radius: var(--portal-radius-composer);
   box-shadow: 0 1px 2px var(--portal-raw-shadow-4) !important;
 }

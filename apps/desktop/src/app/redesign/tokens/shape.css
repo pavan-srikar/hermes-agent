@@ -15,12 +15,17 @@
   --portal-radius-sheet-card: 0.625rem;
   /* Chat content (bubble, tool row, code card) and chat-sidebar rows (491:40655, 147:7470). */
   --portal-radius-surface: 6px;
+  /* The prompt bubble: rounder than the surfaces around it so a turn reads as a
+     bubble at a glance (this user's chat, 16px). */
+  --portal-radius-prompt: 1rem;
+  /* The changed-files card that closes a turn: matches the prompt's step. */
+  --portal-radius-conversation-card: 1rem;
   /* Popovers, dialogs, choice tiles (616:1685). */
   --portal-radius-floating: 8px;
   /* The outer top corner of panels, the stage and the composer (906:19804). */
   --portal-radius-panel: 9px;
   /* The redesigned composer's one rounded rectangle (HADESK-378). */
-  --portal-radius-composer: 0.75rem;
+  --portal-radius-composer: 1.25rem;
   /* The composer's 36px icon buttons — plus, mic, ×, ■, Mute, … (HADESK-378, Yuna's 10px). */
   --portal-radius-composer-control: 0.625rem;
   /* The workspace frame: the one card the chat sidebar and the stage (or a page's nav and body) sit
