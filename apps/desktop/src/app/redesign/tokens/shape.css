@@ -28,6 +28,9 @@
   --portal-radius-composer: 1.25rem;
   /* The composer's 36px icon buttons — plus, mic, ×, ■, Mute, … (HADESK-378, Yuna's 10px). */
   --portal-radius-composer-control: 0.625rem;
+  /* Controls seated inside the redesigned composer card (mode chips, send, +): one step tighter than
+     the card's own 20px so they read as content, not as buttons on a panel. */
+  --portal-radius-composer-inner: 9px;
   /* The workspace frame: the one card the chat sidebar and the stage (or a page's nav and body) sit
      in, inset from the window (Content 16292:14463). Global Settings' cards round the same
      (Card 16292:16456). */

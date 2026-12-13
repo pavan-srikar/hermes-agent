@@ -109,7 +109,7 @@
 
 /* The composer's controls round with it instead of keeping the app-wide 3px. */
 :root[data-shell='portal'] [data-redesigned-composer] {
-  --portal-radius-control: 9px;
+  --portal-radius-control: var(--portal-radius-composer-inner);
 }
 
 /* The card's backing sits flush with its bottom edge (there is no spectrum

@@ -716,14 +716,14 @@
    chip still come from styles.css, which these roots already match. */
 :root.dark[data-shell='portal']
   :is([data-slot='aui_user-message-root'], [data-slot='aui_edit-composer-root']) {
-  --portal-conversation-fill: #414868;
-  --dt-user-bubble-border: #545c7e;
+  --portal-conversation-fill: var(--portal-raw-prompt-slate-dark);
+  --dt-user-bubble-border: var(--portal-raw-prompt-outline-dark);
 }
 
 :root:not(.dark)[data-shell='portal']
   :is([data-slot='aui_user-message-root'], [data-slot='aui_edit-composer-root']) {
-  --portal-conversation-fill: #24283b;
-  --dt-user-bubble-border: #3d59a1;
+  --portal-conversation-fill: var(--portal-raw-prompt-slate-light);
+  --dt-user-bubble-border: var(--portal-raw-prompt-outline-light);
 }
 
 :root[data-shell='portal'] [data-slot='aui_edit-composer-root'] .composer-human-message {
