@@ -166,26 +166,21 @@
     border-radius: 0;
   }
 
+  /* A page (Settings, Agents, Routines, Library, …) is the same surface as chat:
+     it runs flush to the window and carries no card of its own. The inset that
+     used to hold it off the edges would draw the second window again. */
   :root[data-shell='portal'] [data-overlay-surface][data-page-surface] {
-    padding-block: var(--portal-workspace-inset-top) var(--portal-workspace-inset-bottom);
-    padding-inline-end: var(--portal-workspace-inset-end);
+    padding-block: 0;
+    padding-inline-end: 0;
   }
 
   :root[data-shell='portal'] [data-overlay-surface][data-page-surface] [data-glass-raised] {
-    border: 1px solid var(--portal-stroke-hairline);
-    border-radius: var(--portal-radius-frame);
-    box-shadow: var(--portal-shadow-workspace);
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
   }
   :root[data-shell='portal'] [data-overlay-surface][data-page-surface] [data-glass-raised]::after {
-    content: '';
-    position: absolute;
-    z-index: 1;
-    inset: 0 0 auto;
-    block-size: calc(var(--portal-radius-frame) * 2);
-    border-start-start-radius: inherit;
-    border-start-end-radius: inherit;
-    box-shadow: var(--portal-shadow-workspace-highlight);
-    pointer-events: none;
+    display: none;
   }
 }
 
