@@ -4781,6 +4781,8 @@ export const en: Translations = {
     source: 'SOURCE',
     renderedPreview: 'PREVIEW',
     diff: 'DIFF',
+    expandUnchanged: count => `${count} unchanged line${count === 1 ? '' : 's'}`,
+    expandAction: 'Expand',
     unknownSize: 'unknown size',
     binaryTitle: 'This looks like a binary file',
     binaryBody: label => `Previewing ${label} may show unreadable text.`,

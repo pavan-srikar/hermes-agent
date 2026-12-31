@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
-import { deriveChangedFiles } from './changed-files'
+import { type ChangedFile, changedFileDir, changedFileTotals, deriveChangedFiles } from './changed-files'
 import { threadResponseParts } from './thread-message-index'
+
+const file = (path: string, added: number, removed: number): ChangedFile => ({
+  added,
+  diskPath: path,
+  name: path.split('/').pop() || path,
+  path,
+  removed
+})
 
 /** A settled tool-call part. `result` is undefined while the call is running. */
 const call = (toolName: string, args: Record<string, unknown>, result?: unknown) => ({
@@ -16,6 +24,30 @@ const write = (path: string, content: string, result: unknown = { bytes_written:
 
 const PATCH_DIFF = '--- a/docs/README.md\n+++ b/docs/README.md\n@@ -1 +1,3 @@\n a\n+b\n+c'
 
+describe('changedFileTotals', () => {
+  it('sums every row', () => {
+    expect(changedFileTotals([file('/a.ts', 4, 4), file('/b.ts', 35, 28)])).toEqual({ added: 39, removed: 32 })
+  })
+
+  it('is zero for no rows', () => {
+    expect(changedFileTotals([])).toEqual({ added: 0, removed: 0 })
+  })
+})
+
+describe('changedFileDir', () => {
+  it('keeps the folder, not the basename', () => {
+    expect(changedFileDir('/home/pavan/project/src/api/browserTransport.js')).toBe('/home/pavan/project/src/api')
+  })
+
+  it('handles repo-relative paths and backslashes', () => {
+    expect(changedFileDir('src\\flow\\browserJob.js')).toBe('src/flow')
+  })
+
+  it('is empty for a bare filename', () => {
+    expect(changedFileDir('queue.js')).toBe('')
+  })
+})
+
 describe('deriveChangedFiles', () => {
   it('counts a landed write_file, whose result carries no diff', () => {
     // The regression: write_file results are { bytes_written, verified, lint } —
@@ -24,6 +56,7 @@ describe('deriveChangedFiles', () => {
 
     expect(rows).toHaveLength(1)
     expect(rows[0]).toMatchObject({ added: 2, diskPath: 'docs/AGENTS.md', name: 'AGENTS.md', path: 'docs/AGENTS.md', removed: 0 })
+    expect(rows[0].diff).toContain('+++ b/docs/AGENTS.md')
   })
 
   it('reads a result delivered as a JSON string', () => {
@@ -108,6 +141,8 @@ describe('deriveChangedFiles with subagent edits', () => {
 
     expect(rows).toHaveLength(1)
     expect(rows[0]).toMatchObject({ added: 3, path: 'docs/README.md', removed: 0, subagent: true })
+    expect(rows[0].diff).toContain('+++ b/docs/README.md')
+    expect(rows[0].diff).toContain('+++ b/docs/NEW.md')
   })
 
   it('folds a background completion row, where the child result arrives as its own message', () => {

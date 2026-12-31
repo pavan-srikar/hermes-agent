@@ -235,6 +235,7 @@ const SystemMessageBody: FC = () => {
   const childFileChanges = useAuiState(
     s => s.message.metadata.custom?.childFileChanges as ChildFileChangeGroup[] | undefined
   )
+  const messageId = useAuiState(s => s.message.id)
   const changedFileParts = useMemo(
     () => (childFileChanges?.length ? [{ type: 'child-file-changes', groups: childFileChanges }] : []),
     [childFileChanges]
@@ -276,7 +277,7 @@ const SystemMessageBody: FC = () => {
         />
         {changedFileParts.length > 0 && (
           <div className="pl-(--message-text-indent)">
-            <ChangedFilesCard parts={changedFileParts} />
+            <ChangedFilesCard messageId={messageId} parts={changedFileParts} />
           </div>
         )}
       </MessagePrimitive.Root>

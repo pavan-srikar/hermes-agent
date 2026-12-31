@@ -46,7 +46,14 @@ describe('D1 settlement and presentation consumers', () => {
     )
 
     expect(deriveChangedFiles(normalize(parts))).toEqual([
-      { path: '/tmp/a.ts', diskPath: '/tmp/a.ts', name: 'a.ts', added: 1, removed: 1 }
+      {
+        path: '/tmp/a.ts',
+        diskPath: '/tmp/a.ts',
+        name: 'a.ts',
+        added: 1,
+        removed: 1,
+        diff: '--- a/a.ts\n+++ b/a.ts\n@@ -1 +1 @@\n-old\n+new'
+      }
     ])
   })
   it('keeps envelope-only todo completion and explicit clearing after normalization', () => {

@@ -611,7 +611,9 @@ const SettledChangedFiles: FC<{ enabled: boolean }> = ({ enabled }) => {
     return groupIds.length > 1 ? threadResponseParts(state.thread.messages, groupIds) : state.message.parts
   })
 
-  return settledParts.length ? <ChangedFilesCard parts={settledParts} /> : null
+  const messageId = useAuiState(s => s.message.id)
+
+  return settledParts.length ? <ChangedFilesCard messageId={messageId} parts={settledParts} /> : null
 }
 
 /**

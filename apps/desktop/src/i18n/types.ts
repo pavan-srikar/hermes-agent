@@ -4154,6 +4154,8 @@ export interface Translations extends NoticeTranslations, BillingTranslations {
     source: string
     renderedPreview: string
     diff: string
+    expandUnchanged: (count: number) => string
+    expandAction: string
     unknownSize: string
     binaryTitle: string
     binaryBody: (label: string) => string
