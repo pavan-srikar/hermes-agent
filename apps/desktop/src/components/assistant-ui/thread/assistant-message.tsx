@@ -402,7 +402,7 @@ const AssistantMessageBody: FC<AssistantMessageProps & { collapsedNotice?: null 
             )}
           {/* Last thing in the turn — under the action bar, the way Cursor ends a
           turn on its summary rather than burying it above the controls. */}
-          <SettledChangedFiles />
+          <SettledChangedFiles enabled={responseTail && !isInterim} />
           <StreamingMarker />
           <FoldedMessageMark />
         </>
@@ -573,10 +573,9 @@ const AssistantPreviewEmbeds: FC = () => {
  * running keeps this selector referentially stable across the 30 Hz delta
  * stream.
  *
- * It also only rides the LAST turn. The card is a "here's what just landed"
- * summary, not a per-turn artifact: leaving one behind on every reply would
- * stack a wall of stale cards down the transcript. Sending the next message
- * retires it — the working tree it describes is already history by then.
+ * It also rides every settled response (one card per response, including
+ * earlier turns): sending a new message must not erase the record of what the
+ * previous one changed.
  *
  * The parts are the whole GROUP's, not this row's: Hermes ends a turn on a
  * prose message, so the edits live in the rows before the one the footer
@@ -601,13 +600,11 @@ const ReplyCronUndo: FC = () => {
   return parts.length ? <CronUndoOnReply parts={parts} /> : null
 }
 
-const SettledChangedFiles: FC = () => {
+const SettledChangedFiles: FC<{ enabled: boolean }> = ({ enabled }) => {
   const groupIds = useContext(ResponseGroupIds)
 
   const settledParts = useAuiState(state => {
-    const isLastMessage = state.thread.messages[state.thread.messages.length - 1]?.id === state.message.id
-
-    if (state.message.status?.type === 'running' || !isLastMessage) {
+    if (state.message.status?.type === 'running' || !enabled) {
       return EMPTY_PARTS
     }
 
