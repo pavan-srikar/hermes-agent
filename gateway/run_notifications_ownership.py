@@ -41,7 +41,7 @@ logger = logging.getLogger("gateway.run")
 _MAX_DELEGATE_PROVENANCE_HOPS = 16
 
 
-def _local_completion_card(evt: dict) -> dict[str, str]:
+def _local_completion_card(evt: dict) -> dict[str, Any]:
     """The card of a local process notice: the async-result card the in-process TUI wrote for a
     completion or async delegation (a gateway-side ``/review`` reports as one), and a liveness tick's
     one-line receipt. The claim's ``message.start`` carries it, and an idle classic CLI only opens a
@@ -53,7 +53,13 @@ def _local_completion_card(evt: dict) -> dict[str, str]:
         return {"display_kind": PROCESS_COMPLETE_DISPLAY_KIND,
                 "display_text": evt.get("_display_text") or process_completion_display_text([evt])}
     if evt_type == "async_delegation":
-        return {"display_kind": "async_delegation_complete", "display_text": async_delegation_display_text(evt)}
+        from agent.subagents.file_changes import child_file_changes_from_event
+        card: dict[str, Any] = {"display_kind": "async_delegation_complete",
+                                "display_text": async_delegation_display_text(evt)}
+        file_changes = child_file_changes_from_event(evt)
+        if file_changes:
+            card["child_file_changes"] = file_changes
+        return card
     if evt_type == "heartbeat":
         # The wake stays machinery (no bubble, and a quiet tick may end in silence); the receipt lets an
         # idle CLI open the turn with one line and show the agent's reply.

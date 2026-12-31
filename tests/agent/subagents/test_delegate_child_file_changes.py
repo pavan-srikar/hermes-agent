@@ -168,3 +168,72 @@ def test_background_display_metadata_carries_child_file_changes():
         "subagent_id": "sa-0-abc", "task_index": 0,
         "files": event["results"][0]["file_changes"],
     }]
+
+
+def test_gateway_local_completion_card_carries_child_file_changes():
+    from gateway.run_notifications_ownership import _local_completion_card
+
+    event = {
+        "type": "async_delegation",
+        "delegation_id": "deleg_files2",
+        "goal": "edit docs",
+        "results": [{
+            "task_index": 0, "status": "completed", "subagent_id": "sa-0-abc",
+            "file_changes": [
+                {"path": "docs/README.md", "added": 2, "removed": 0, "diff": PATCH_DIFF},
+            ],
+        }],
+    }
+
+    card = _local_completion_card(event)
+
+    assert card["display_kind"] == "async_delegation_complete"
+    assert card["child_file_changes"] == [{
+        "subagent_id": "sa-0-abc", "task_index": 0,
+        "files": event["results"][0]["file_changes"],
+    }]
+    assert _local_completion_card({"type": "async_delegation", "goal": "none", "results": []}).get(
+        "child_file_changes"
+    ) is None
+
+
+def test_gateway_automation_metadata_accepts_and_rejects_child_file_changes():
+    import pytest
+
+    from gateway.session_automation import admission_display, automation_display_metadata
+    from persistence.core.errors import AuthorityRefusal
+
+    changes = [{
+        "subagent_id": "sa-0-abc", "task_index": 0,
+        "files": [{"path": "docs/README.md", "added": 2, "removed": 0, "diff": PATCH_DIFF}],
+    }]
+    metadata = automation_display_metadata({"display_kind": "async_delegation_complete",
+                                            "display_text": "Subagent Task Completed: edit docs",
+                                            "child_file_changes": changes})
+    assert metadata["child_file_changes"] == changes
+
+    with pytest.raises(AuthorityRefusal):
+        automation_display_metadata({"display_kind": "async_delegation_complete",
+                                     "display_text": "Subagent Task Completed: edit docs",
+                                     "child_file_changes": [{"files": [{"path": 1}]}]})
+
+    payload = {"text": "notice", "local_automation_v1": {
+        "display_kind": "async_delegation_complete",
+        "display_text": "Subagent Task Completed: edit docs",
+        "child_file_changes": changes,
+    }}
+    assert admission_display(payload)["child_file_changes"] == changes
+
+
+def test_gateway_producer_card_keeps_child_file_changes_on_the_internal_event():
+    from types import SimpleNamespace
+
+    from gateway.response_filters import _producer_card
+
+    changes = [{"subagent_id": "sa-0-abc", "files": [{"path": "docs/README.md", "added": 2, "removed": 0}]}]
+    event = SimpleNamespace(internal=True, metadata={
+        "display_kind": "async_delegation_complete", "display_text": "Subagent Task Completed: edit docs",
+        "child_file_changes": changes,
+    })
+    assert _producer_card(event) == {"display_text": "Subagent Task Completed: edit docs",
+                                     "child_file_changes": changes}

@@ -340,7 +340,11 @@ def _producer_card(event: Any) -> dict:
     text = metadata.get("display_text")
     if (getattr(event, "internal", False) and metadata.get("display_kind") in PRODUCER_NOTICE_DISPLAY_KINDS
             and isinstance(text, str) and text.strip()):
-        return {"display_text": text}
+        card = {"display_text": text}
+        if metadata.get("display_kind") == "async_delegation_complete" and isinstance(
+                metadata.get("child_file_changes"), list) and metadata["child_file_changes"]:
+            card["child_file_changes"] = metadata["child_file_changes"]
+        return card
     return {}
 
 

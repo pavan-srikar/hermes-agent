@@ -140,6 +140,19 @@ def _changes_from_call(tool: str, args: dict[str, Any], result: dict[str, Any]) 
     return [_entry(header_path or path, section) for header_path, section in sections if header_path or path]
 
 
+def child_file_changes_from_event(evt: dict[str, Any]) -> list[dict[str, Any]]:
+    """Per-subagent file edits carried by a finished async delegation event."""
+    raw_results = evt.get("results")
+    results = [r for r in raw_results if isinstance(r, dict)] if isinstance(raw_results, list) else [evt]
+    groups: list[dict[str, Any]] = []
+    for result in results:
+        files = result.get("file_changes")
+        if isinstance(files, list) and files:
+            groups.append({"subagent_id": str(result.get("subagent_id") or ""),
+                           "task_index": result.get("task_index"), "files": files})
+    return groups
+
+
 def collect_file_changes(messages: Any) -> list[dict[str, Any]]:
     """``[{path, added, removed, diff}]`` for a child's successful file edits, first-touched order.
 

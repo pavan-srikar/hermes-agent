@@ -407,6 +407,38 @@ def automation_notification_metadata(metadata):
 
 
 _DISPLAY_TEXT_LIMIT = 2000
+_CHILD_FILE_CHANGES_GROUPS = 50
+_CHILD_FILE_CHANGES_FILES = 200
+
+
+def _validated_child_file_changes(value):
+    """Child file edits on an async-delegation card: shape-check the list the desktop folds in."""
+    if not isinstance(value, list):
+        return None
+    groups = []
+    for group in value[:_CHILD_FILE_CHANGES_GROUPS]:
+        if not isinstance(group, dict) or not isinstance(group.get('files'), list):
+            return None
+        files = []
+        for item in group['files'][:_CHILD_FILE_CHANGES_FILES]:
+            if not isinstance(item, dict) or not isinstance(item.get('path'), str) or not item['path']:
+                return None
+            added, removed = item.get('added', 0), item.get('removed', 0)
+            if not isinstance(added, int) or not isinstance(removed, int):
+                return None
+            entry = {'path': item['path'], 'added': max(added, 0), 'removed': max(removed, 0)}
+            if isinstance(item.get('diff'), str) and item['diff']:
+                entry['diff'] = item['diff']
+            files.append(entry)
+        if not files:
+            continue
+        cleaned = {'files': files}
+        if isinstance(group.get('subagent_id'), str):
+            cleaned['subagent_id'] = group['subagent_id']
+        if isinstance(group.get('task_index'), int):
+            cleaned['task_index'] = group['task_index']
+        groups.append(cleaned)
+    return groups or None
 
 
 def automation_display_metadata(metadata):
@@ -419,6 +451,11 @@ def automation_display_metadata(metadata):
     if (kind not in PRODUCER_CARD_KINDS or not isinstance(text, str) or not text.strip()
             or len(text) > _DISPLAY_TEXT_LIMIT or (kind == 'plugin_card') != ('plugin_card' in metadata)):
         raise AuthorityRefusal('invalid_params')
+    if kind == 'async_delegation_complete' and 'child_file_changes' in metadata:
+        changes = _validated_child_file_changes(metadata['child_file_changes'])
+        if changes is None:
+            raise AuthorityRefusal('invalid_params')
+        return {'display_kind': kind, 'display_text': text, 'child_file_changes': changes}
     if kind != 'plugin_card':
         return {'display_kind': kind, 'display_text': text}
     from gateway.plugin_cards import card_descriptor
@@ -437,7 +474,7 @@ def automation_display_metadata(metadata):
 # proof at execution from the target the pre-claim check validated, and the turn's resolver reads it.
 _AUTOMATION_METADATA = frozenset({'gateway_session_key', 'gateway_session_id', 'automation_identities',
     'turn_author', 'notification_origin', 'original_trigger_message_id', 'notification_category',
-    'display_kind', 'display_text', 'gateway_proven_session_id', 'gateway_completion_ids', 'heartbeat_tick',
+    'display_kind', 'display_text', 'child_file_changes', 'gateway_proven_session_id', 'gateway_completion_ids', 'heartbeat_tick',
     'completion_wakes_parent', 'completion_resumes_parent', 'requester_user_id', 'plugin_card', 'presentation',
     'private_to'})
 
@@ -454,6 +491,8 @@ def admission_display(payload):
     card = {'display_kind': kind, 'display_text': text, 'text': str(payload.get('text') or '')}
     if descriptor.get('notification_category') == 'diagnostic':
         card['notification_category'] = 'diagnostic'
+    if kind == 'async_delegation_complete' and descriptor.get('child_file_changes'):
+        card['child_file_changes'] = descriptor['child_file_changes']
     return card
 
 
