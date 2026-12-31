@@ -289,6 +289,16 @@ def _execute_and_aggregate(batch: _Batch, *, honor_parent_interrupt: bool = True
     finish_delegation_unit(batch.task_list, results, background=not honor_parent_interrupt)
 
     combined: dict[str, Any] = {"results": results, "total_duration_seconds": total_duration}
+    # Child file edits, grouped per subagent: the desktop's "N files changed"
+    # card folds these in because a child's own tool parts never reach the
+    # parent turn. Only children that actually edited files contribute a group.
+    child_file_changes = [
+        {"subagent_id": entry.get("subagent_id"), "task_index": entry.get("task_index"), "files": entry["file_changes"]}
+        for entry in results
+        if isinstance(entry.get("file_changes"), list) and entry["file_changes"]
+    ]
+    if child_file_changes:
+        combined["child_file_changes"] = child_file_changes
     # The desktop delegate card joins live subagent state by this id; without it
     # a repeated goal string lets an older card claim this call's children (#136532).
     if batch.live_deleg_id:

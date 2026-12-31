@@ -36,6 +36,7 @@ const COMPARED_FIELDS = [
   'scheduledReport',
   'asyncResult',
   'asyncResultKind',
+  'childFileChanges',
   'legacyProcessNotice',
   'pluginCard',
   'id',

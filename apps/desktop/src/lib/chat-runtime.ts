@@ -469,6 +469,13 @@ function contentRefusedMeta(
   return message.contentRefused ? { contentRefused: message.contentRefused } : {}
 }
 
+// A background delegation's completion row carries the children's file edits.
+function childFileChangesMeta(
+  message: ChatMessage
+): { childFileChanges: NonNullable<ChatMessage['childFileChanges']> } | Record<string, never> {
+  return message.childFileChanges?.length ? { childFileChanges: message.childFileChanges } : {}
+}
+
 // The failure notice's original-prompt payload rides metadata.custom on the
 // system row (the inline retry owns the resend; the row stays the notice).
 function failedTurnRetryMeta(
@@ -561,6 +568,7 @@ function systemRuntimeMessage(
         ...timelineMeta,
         ...(message.asyncResult ? { asyncResult: message.asyncResult } : {}),
         ...(message.asyncResultKind ? { asyncResultKind: message.asyncResultKind } : {}),
+        ...childFileChangesMeta(message),
         ...(message.scheduledReport ? { scheduledReport: message.scheduledReport } : {}),
         ...pluginCardMeta(message),
         ...contentRefusedMeta(message),

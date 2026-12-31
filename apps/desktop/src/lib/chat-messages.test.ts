@@ -717,6 +717,25 @@ describe('toChatMessages', () => {
     expect(read).not.toThrow()
     expect(chatMessageText(read()[0])).toBe(expected)
   })
+
+  it('hydrates the children file edits a background delegation row carries', () => {
+    const files = [{ path: 'docs/README.md', added: 2, removed: 0, diff: '+a\n+b' }]
+    const [row] = toChatMessages([
+      {
+        role: 'user',
+        content: 'opaque delegation context payload',
+        display_kind: 'async_delegation_complete',
+        display_metadata: {
+          display_text: 'Subagent Task Completed: edit docs',
+          child_file_changes: [{ subagent_id: 'sa-0-abc', task_index: 0, files }]
+        } as SessionMessage['display_metadata'],
+        timestamp: 1
+      }
+    ])
+
+    expect(row.role).toBe('system')
+    expect(row.childFileChanges).toEqual([{ subagentId: 'sa-0-abc', taskIndex: 0, files }])
+  })
 })
 
 describe('renderMediaTags', () => {

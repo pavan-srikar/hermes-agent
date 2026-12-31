@@ -1,6 +1,7 @@
 import type { ThreadMessageLike } from '@assistant-ui/react'
 import { type BillingBlock, type MessageCompletePayload, type PersistedTurn, type ToolLabel } from '@hermes/shared'
 
+import type { ChildFileChangeGroup } from '@/lib/child-file-changes'
 import type { ErrorSurface } from '@/lib/error-surface'
 import type { ToolResultMetadata } from '@/lib/tool-result-metadata'
 import type { ReplyTarget } from '@/store/reply-target'
@@ -82,6 +83,10 @@ export type ChatMessage = {
   asyncResult?: string
   /** How the result renders: verbatim, as a process (`process`, with the terminal glyph), a delegation (`delegation`), or a log (`log`). */
   asyncResultKind?: 'delegation' | 'log' | 'process'
+  /** File edits a finished background delegation's children made (from the
+   *  completion row's display metadata), so the changed-files card can show
+   *  them where the result arrives. */
+  childFileChanges?: ChildFileChangeGroup[]
   /** A process notice stored as a plain user row before producers declared presentation. */
   legacyProcessNotice?: true
   /** A plugin's card (`ctx.post_card`): the directive its Desktop half renders. */

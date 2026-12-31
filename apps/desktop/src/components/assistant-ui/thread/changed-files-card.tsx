@@ -147,6 +147,14 @@ export const ChangedFilesCard: FC<{ parts: readonly unknown[] }> = ({ parts }) =
               >
                 <FileTypeIcon className="shrink-0 text-(--ui-text-tertiary)" path={file.path} size="0.875rem" />
                 <span className="min-w-0 flex-1 truncate text-(--ui-text-secondary)">{file.name}</span>
+                {file.subagent && (
+                  <span
+                    className="shrink-0 rounded-sm bg-(--ui-bg-tertiary) px-1 text-[0.625rem] leading-4 text-(--ui-text-tertiary)"
+                    data-slot="aui_changed-files-subagent"
+                  >
+                    {t.statusStack.subagent}
+                  </span>
+                )}
                 <DiffCount added={file.added} removed={file.removed} />
               </button>
             </Tip>

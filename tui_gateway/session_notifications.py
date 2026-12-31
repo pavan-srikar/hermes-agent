@@ -1157,10 +1157,23 @@ def _async_delegation_display_metadata(evt: dict) -> dict:
     completed_count = sum(1 for r in results if r.get("status") in {"completed", "success"})
     failed_count = sum(1 for r in results if r.get("status") in {"failed", "error"})
     duration = evt.get("total_duration_seconds") or evt.get("duration_seconds")
+    file_changes = _async_delegation_file_changes(results or [evt])
     return {"display_text": async_delegation_display_text(evt),
             "delegation_id": str(evt.get("delegation_id") or ""), "task_count": task_count,
             "completed_count": completed_count or task_count - failed_count, "failed_count": failed_count,
-            **({"duration_seconds": duration} if isinstance(duration, (int, float)) else {})}
+            **({"duration_seconds": duration} if isinstance(duration, (int, float)) else {}),
+            **({"child_file_changes": file_changes} if file_changes else {})}
+
+
+def _async_delegation_file_changes(results: list[dict]) -> list[dict]:
+    """Per-subagent file edits carried by a finished background delegation, for the desktop card."""
+    groups: list[dict] = []
+    for result in results:
+        files = result.get("file_changes")
+        if isinstance(files, list) and files:
+            groups.append({"subagent_id": str(result.get("subagent_id") or ""),
+                           "task_index": result.get("task_index"), "files": files})
+    return groups
 
 
 _desktop_ui_wired = False

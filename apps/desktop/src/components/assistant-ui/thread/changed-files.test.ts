@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { deriveChangedFiles } from './changed-files'
+import { threadResponseParts } from './thread-message-index'
 
 /** A settled tool-call part. `result` is undefined while the call is running. */
 const call = (toolName: string, args: Record<string, unknown>, result?: unknown) => ({
@@ -70,5 +71,66 @@ describe('deriveChangedFiles', () => {
     expect(deriveChangedFiles(threadResponseParts(messages, ['a1', 'a2']))).toMatchObject([
       { added: 2, path: 'notes.md', removed: 0 }
     ])
+  })
+})
+
+const WRITE_DIFF = '--- /dev/null\n+++ b/docs/NEW.md\n@@ -0,0 +1,2 @@\n+one\n+two'
+
+/** The structured `child_file_changes` a `delegate_task` result carries. */
+const childResult = (files: unknown[]) =>
+  call('delegate_task', { tasks: [{ goal: 'edit docs' }] }, {
+    child_file_changes: [{ subagent_id: 'sa-0-abc', task_index: 0, files }],
+    results: []
+  })
+
+describe('deriveChangedFiles with subagent edits', () => {
+  it('counts a child-only patch', () => {
+    const rows = deriveChangedFiles([
+      childResult([{ added: 2, diff: PATCH_DIFF, path: 'docs/README.md', removed: 0 }])
+    ])
+
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({ added: 2, name: 'README.md', path: 'docs/README.md', removed: 0, subagent: true })
+  })
+
+  it('counts a child-only write_file whose diff came from the child runtime', () => {
+    const rows = deriveChangedFiles([childResult([{ added: 2, diff: WRITE_DIFF, path: 'docs/NEW.md', removed: 0 }])])
+
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({ added: 2, name: 'NEW.md', path: 'docs/NEW.md', removed: 0, subagent: true })
+  })
+
+  it('folds parent and child edits of the same file into one row with summed counts', () => {
+    const rows = deriveChangedFiles([
+      call('patch', { path: 'docs/README.md' }, { diff: PATCH_DIFF, success: true }),
+      childResult([{ added: 1, diff: WRITE_DIFF, path: 'docs/README.md', removed: 0 }])
+    ])
+
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({ added: 3, path: 'docs/README.md', removed: 0, subagent: true })
+  })
+
+  it('folds a background completion row, where the child result arrives as its own message', () => {
+    const rows = deriveChangedFiles([
+      {
+        type: 'child-file-changes',
+        groups: [
+          {
+            subagent_id: 'sa-0-abc',
+            files: [
+              { added: 2, diff: PATCH_DIFF, path: 'docs/README.md', removed: 0 },
+              { added: 2, diff: WRITE_DIFF, path: 'docs/NEW.md', removed: 0 }
+            ]
+          }
+        ]
+      }
+    ])
+
+    expect(rows.map(row => row.path)).toEqual(['docs/README.md', 'docs/NEW.md'])
+    expect(rows.every(row => row.subagent)).toBe(true)
+  })
+
+  it('ignores a failed delegate_task result', () => {
+    expect(deriveChangedFiles([call('delegate_task', {}, { error: 'boom' })])).toEqual([])
   })
 })

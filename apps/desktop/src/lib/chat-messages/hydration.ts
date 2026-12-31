@@ -6,6 +6,7 @@ import {
   unquoteReferenceValue,
   unwrapReferenceValue
 } from '@/components/assistant-ui/reference-kinds'
+import { type ChildFileChangeGroup, parseChildFileChanges } from '@/lib/child-file-changes'
 import { extractImageRefs } from '@/lib/embedded-images'
 import { parseErrorSurface } from '@/lib/error-surface'
 import { dedupeGeneratedImageEchoesInParts } from '@/lib/generated-images'
@@ -551,6 +552,19 @@ function messageReactions(metadata: SessionMessage['display_metadata']): Message
   )
 }
 
+// A background delegation's completion row carries the children's file edits
+// in display_metadata so the card can show them where the result lands.
+function asyncChildFileChanges(message: SessionMessage): { childFileChanges?: ChildFileChangeGroup[] } {
+  if (message.display_kind !== 'async_delegation_complete') {
+    return {}
+  }
+
+  const metadata = parseDisplayMetadata(message.display_metadata)
+  const groups = parseChildFileChanges(metadata?.child_file_changes)
+
+  return groups.length ? { childFileChanges: groups } : {}
+}
+
 function timelineDisplayContent(message: SessionMessage, content: string): string {
   if (message.display_kind === 'model_switch') {
     return 'model changed'
@@ -1020,6 +1034,7 @@ export function toChatMessages(messages: SessionMessage[]): ChatMessage[] {
       ...asyncResultField(message, content),
       ...legacyNoticeField(message, content),
       ...scheduledReportField(message),
+      ...asyncChildFileChanges(message),
       ...pluginCardField(message),
       timestamp: earliestTimestamp(message.timestamp, ...parts.map(part => part.timestamp)),
       ...(rowId !== undefined ? { rowId } : {}),

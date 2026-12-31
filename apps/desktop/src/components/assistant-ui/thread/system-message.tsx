@@ -1,10 +1,11 @@
 import { MessagePrimitive, useAuiState } from '@assistant-ui/react'
 import { useStore } from '@nanostores/react'
-import { type FC, useCallback, useRef, useState } from 'react'
+import { type FC, useCallback, useMemo, useRef, useState } from 'react'
 
 import { useSessionView } from '@/app/chat/session-view'
 import { failedTurnRetryAllowed } from '@/app/session/hooks/use-prompt-actions/utils'
 import { MarkdownTextContent } from '@/components/assistant-ui/markdown-text'
+import { ChangedFilesCard } from '@/components/assistant-ui/thread/changed-files-card'
 import { messageContentText } from '@/components/assistant-ui/thread/content'
 import { PluginCardRow, useClaimedPluginCard } from '@/components/assistant-ui/thread/plugin-card'
 import { ReviewNote } from '@/components/assistant-ui/thread/review-note'
@@ -20,6 +21,7 @@ import { ToolIcon } from '@/components/ui/tool-icon'
 import { useI18n } from '@/i18n'
 import type { FailedTurnRetry } from '@/lib/chat-messages'
 import type { ScheduledReportContent } from '@/lib/chat-messages/scheduled-report'
+import type { ChildFileChangeGroup } from '@/lib/child-file-changes'
 import { LinkifiedText } from '@/lib/external-link'
 import { triggerHaptic } from '@/lib/haptics'
 import { cn } from '@/lib/utils'
@@ -230,6 +232,13 @@ const SystemMessageBody: FC = () => {
   const scheduledReport = useAuiState(s => s.message.metadata.custom?.scheduledReport) as
     | ScheduledReportContent
     | undefined
+  const childFileChanges = useAuiState(
+    s => s.message.metadata.custom?.childFileChanges as ChildFileChangeGroup[] | undefined
+  )
+  const changedFileParts = useMemo(
+    () => (childFileChanges?.length ? [{ type: 'child-file-changes', groups: childFileChanges }] : []),
+    [childFileChanges]
+  )
 
   const contentRefused = useAuiState(
     s => s.message.metadata.custom?.contentRefused as undefined | { notice?: string }
@@ -265,6 +274,11 @@ const SystemMessageBody: FC = () => {
           scheduled={scheduledReport}
           text={text}
         />
+        {changedFileParts.length > 0 && (
+          <div className="pl-(--message-text-indent)">
+            <ChangedFilesCard parts={changedFileParts} />
+          </div>
+        )}
       </MessagePrimitive.Root>
     )
   }

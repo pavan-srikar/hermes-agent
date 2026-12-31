@@ -25,6 +25,7 @@ from agent.subagents.registry import (
     _capture_gateway_steer_authority, _close_subagent_steering, _mark_subagent_resumable, _register_subagent,
     _unregister_subagent,
 )
+from agent.subagents.file_changes import collect_file_changes
 from agent.subagents.results import (
     _extract_output_tail, _looks_like_error_output, _stringify_tool_content, _summarize_tool_arguments,
     settle_child_cost,
@@ -878,6 +879,12 @@ def _build_result_entry(
     entry["cost_usd"] = round(entry["_child_cost_usd"], 6)
     entry.update(_check_receipts(child, result))
     entry["cost_status"] = _cost_status if isinstance(_cost_status, str) and _cost_status else "unknown"
+    # The child's own file edits live in its session, never in the parent turn's
+    # tool parts; surface them so the desktop's "N files changed" card can fold
+    # them in without changing any file-edit tool's result shape.
+    _file_changes = collect_file_changes(result.get("messages") or [])
+    if _file_changes:
+        entry["file_changes"] = _file_changes
     _route = _route_report(child)
     if _route is not None:
         entry["route"] = _route

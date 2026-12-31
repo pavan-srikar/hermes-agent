@@ -10,6 +10,7 @@ import {
   isFileEditTool,
   parseMaybeObject
 } from '@/components/assistant-ui/tool/fallback-model'
+import { type ChildFileChangeGroup, parseChildFileChanges } from '@/lib/child-file-changes'
 import { type ToolResultMetadata, toolResultRecord } from '@/lib/tool-result-metadata'
 
 export interface ChangedFile {
@@ -23,11 +24,14 @@ export interface ChangedFile {
   /** An edit ran on another machine (`device`), so the path is not the chat's own file. */
   elsewhere?: true
   removed: number
+  /** A subagent (delegate_task child) edited this file too or only it. */
+  subagent?: boolean
 }
 
 interface ChangedFilePart {
   toolResultMetadata?: ToolResultMetadata
   args?: unknown
+  groups?: unknown
   isError?: unknown
   result?: unknown
   toolName?: unknown
@@ -60,11 +64,65 @@ function writtenFileDiff(part: ChangedFilePart, args: Record<string, unknown>, r
   return `--- /dev/null\n+++ b/${path}\n@@ -0,0 +1,${lines.length} @@\n${lines.map(line => `+${line}`).join('\n')}`
 }
 
+/** Fold child-origin rows in: one row per path, child contributions summed and tagged. */
+function foldChildGroups(byPath: Map<string, ChangedFile>, groups: readonly ChildFileChangeGroup[]): void {
+  for (const group of groups) {
+    for (const change of group.files) {
+      const existing = byPath.get(change.path)
+
+      if (existing) {
+        existing.added += change.added
+        existing.removed += change.removed
+        existing.subagent = true
+      } else {
+        byPath.set(change.path, {
+          added: change.added,
+          diskPath: change.path,
+          name: fileEditBasename(change.path),
+          path: change.path,
+          removed: change.removed,
+          subagent: true
+        })
+      }
+    }
+  }
+}
+
+/** A `delegate_task` result: structured child rows, plus any unit that fell back to inline. */
+function delegateChildGroups(part: ChangedFilePart): ChildFileChangeGroup[] {
+  if (part.isError) {
+    return []
+  }
+
+  const result = toolResultRecord(part)
+
+  if (result.error) {
+    return []
+  }
+
+  const groups = parseChildFileChanges(result.child_file_changes)
+  const inline = Array.isArray(result.inline_results) ? result.inline_results : []
+
+  for (const raw of inline) {
+    const record = parseMaybeObject(raw)
+
+    if (Array.isArray(record.file_changes)) {
+      groups.push(...parseChildFileChanges(record.file_changes))
+    }
+  }
+
+  return groups
+}
+
 /**
  * One row per file the turn edited, in first-touched order, with the +/- of
  * every edit to that file summed. Only landed edits count: a call still running
  * has no result, and a failed one changed nothing. `patch` reports its diff,
  * `write_file` doesn't, so a landed write is described from its content.
+ *
+ * Subagent edits arrive on the `delegate_task` tool result (`child_file_changes`)
+ * or, for a background child, on the notification row's `child-file-changes`
+ * part — folded into the same rows and marked with `subagent`.
  */
 export function deriveChangedFiles(parts: readonly unknown[]): ChangedFile[] {
   const byPath = new Map<string, ChangedFile>()
@@ -72,7 +130,21 @@ export function deriveChangedFiles(parts: readonly unknown[]): ChangedFile[] {
   for (const raw of parts) {
     const part = (raw ?? {}) as ChangedFilePart
 
-    if (part.type !== 'tool-call' || typeof part.toolName !== 'string' || !isFileEditTool(part.toolName)) {
+    if (part.type === 'child-file-changes') {
+      foldChildGroups(byPath, parseChildFileChanges(part.groups))
+      continue
+    }
+
+    if (part.type !== 'tool-call' || typeof part.toolName !== 'string') {
+      continue
+    }
+
+    if (part.toolName === 'delegate_task') {
+      foldChildGroups(byPath, delegateChildGroups(part))
+      continue
+    }
+
+    if (!isFileEditTool(part.toolName)) {
       continue
     }
 
